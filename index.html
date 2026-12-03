@@ -2512,6 +2512,9 @@
                         <button class="admin-sidebar-link" data-aview="website">
                             <span class="sidebar-icon">✦</span> Website
                         </button>
+                        <button class="admin-sidebar-link" data-aview="import">
+                            <span class="sidebar-icon">⇅</span> Import
+                        </button>
                         <button class="admin-sidebar-link" data-aview="config">
                             <span class="sidebar-icon">⚙</span> Config
                         </button>
@@ -2685,6 +2688,9 @@
                         <!-- Populated by site-admin.js when opened -->
                     </section>
 
+                    <!-- ── VIEW: IMPORT (built by site-import.js) ── -->
+                    <section class="portal-view" id="aview-import"></section>
+
                     <!-- ── VIEW: CONFIG ── -->
                     <section class="portal-view" id="aview-config">
                         <div class="portal-view-header">
@@ -2756,6 +2762,7 @@
         <script src="site-content.js"></script>
         <script src="site-admin.js"></script>
         <script src="site-accounts.js"></script>
+        <script src="site-import.js"></script>
         <script>
             // Client, instructor and admin sign-in are all real (Supabase Auth);
             // see site-config.js and site-accounts.js. No demo logins remain.

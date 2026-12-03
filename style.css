@@ -6279,6 +6279,21 @@ html.resuming::before {
 /* Real class times have no roster to open yet. */
 .instr-slot-row--real, .instr-slot-row--real:hover { cursor: default; background: none; }
 .acc-link { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+/* CSV import */
+.imp-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.imp-note { font-size: 13px; color: var(--text-mid); }
+.imp-help { margin: 12px 0; font-size: 13px; color: var(--text-mid); }
+.imp-help summary { cursor: pointer; color: var(--teal-dark); }
+.imp-help ul { margin: 8px 0 0 20px; line-height: 1.7; }
+.imp-file { display: block; margin: 16px 0; font-size: 14px; }
+.imp-summary { margin: 14px 0 8px; font-size: 14px; }
+.imp-scroll { max-height: 420px; overflow: auto; border: 1px solid #e8e8e4; }
+.imp-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.imp-table th, .imp-table td { padding: 8px 12px; border-bottom: 1px solid #f0f0ec; vertical-align: top; }
+.imp-table th { position: sticky; top: 0; background: #f5f5f2; font-weight: normal; }
+.imp-error td { background: var(--tangerine-light); }
+.imp-new td:nth-child(3) { color: var(--teal-dark); }
+#impGo:disabled { opacity: 0.5; cursor: default; }
 .account-toast {
     position: fixed;
     left: 50%;
