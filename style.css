@@ -6248,6 +6248,9 @@ body {
 .portal-empty { padding: 72px 24px; text-align: center; background: #f5f5f2; }
 .portal-empty h2 { font-weight: normal; margin-bottom: 12px; color: var(--text-dark); }
 .portal-empty p { max-width: 520px; margin: 0 auto; color: var(--text-mid); line-height: 1.7; }
+/* Real class times have no roster to open yet. */
+.instr-slot-row--real, .instr-slot-row--real:hover { cursor: default; background: none; }
+.acc-link { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .account-toast {
     position: fixed;
     left: 50%;

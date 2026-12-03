@@ -196,7 +196,9 @@
     el.innerHTML = '';
     var text = document.createElement('span');
     text.textContent = on
-      ? 'You are previewing example information (a sample client). It is not your own data.'
+      ? 'You are previewing example information. It is not your own data.'
+      : portal.id === 'instructorPortal'
+      ? 'Student lists, attendance and sub requests are not connected yet.'
       : 'This is a new account, so there is nothing here yet. Your classes and children will appear here once they are recorded for you.';
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -208,6 +210,86 @@
     });
     el.appendChild(text);
     el.appendChild(btn);
+  }
+
+  // The signed-in instructor's own timetable, from the linked record, shown
+  // in the Dashboard and My Classes screens.
+  var DAYS = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  var WEEK_MIN = 7 * 24 * 60;
+
+  // Minutes since Saturday 00:00, Maldives time (UTC+5 all year).
+  function nowInWeek() {
+    var d = new Date(Date.now() + 5 * 3600000);
+    return ((d.getUTCDay() + 1) % 7) * 1440 + d.getUTCHours() * 60 + d.getUTCMinutes();
+  }
+  function slotInWeek(s) {
+    var t = s.time.split(':');
+    return DAYS.indexOf(s.day) * 1440 + Number(t[0]) * 60 + Number(t[1]);
+  }
+
+  async function showMyClasses() {
+    var dash = $('instrRealDash'), mine = $('instrRealMine');
+    var a = FLO.account;
+    if (!dash || !mine || !a || a.role !== 'instructor' || !FLO.studio) return;
+    function both(text) { dash.innerHTML = mine.innerHTML = '<p class="admin-empty-note">' + esc(text) + '</p>'; }
+
+    both('Loading your classes…');
+    var res = await FLO.studio.load();
+    if (!res.ok) { both('Your classes could not be loaded. Please reload the page and try again.'); return; }
+    var me = FLO.studio.instructorFor(a.id);
+    $('instrLeaveNotice').classList.toggle('hidden', !me || me.status !== 'on-leave');
+    if (!me) { both('Your account is not linked to an active instructor profile yet. Please contact the studio.'); return; }
+
+    var groups = {}, order = [], list = [];
+    getSlotsForInstructor(me.id).forEach(function (s) {
+      var cls = getClass(s.classId);
+      var prog = s.programId ? getProgram(s.programId) : null;
+      if (s.active === false || !cls || cls.active === false) return;
+      if (s.programId && (!prog || prog.active === false)) return;
+      var key = s.classId + '|' + (s.programId || '');
+      if (!groups[key]) { groups[key] = { cls: cls, prog: prog, slots: [] }; order.push(key); }
+      groups[key].slots.push(s);
+      list.push({ s: s, cls: cls, prog: prog });
+    });
+    if (!list.length) { both('No classes have been assigned to you yet.'); return; }
+
+    list.sort(function (x, y) { return slotInWeek(x.s) - slotInWeek(y.s); });
+    var now = nowInWeek();
+    function wait(x) { return (slotInWeek(x.s) - now + WEEK_MIN) % WEEK_MIN; }
+    var next = list.slice().sort(function (x, y) { return wait(x) - wait(y); })[0];
+    var days = DAYS.filter(function (d) { return list.some(function (x) { return x.s.day === d; }); });
+    function time(s) { return FLO.studio.fmt12(s.time); }
+    function join(parts) { return esc(parts.filter(Boolean).join(' · ')); }
+    function assisting(s) { return s.instructorId === me.id ? '' : 'Assisting'; }
+
+    dash.innerHTML =
+      '<div class="portal-stats">' +
+        '<div class="stat-card"><p class="stat-label">Classes This Week</p><p class="stat-value">' + list.length + '</p>' +
+          '<p class="stat-detail">' + join(days) + '</p></div>' +
+        '<div class="stat-card stat-card--next-class"><p class="stat-label">Next Class</p><p class="stat-value">' + esc(next.cls.name) + '</p>' +
+          '<p class="stat-next-when">' + join([next.s.day, time(next.s)]) + '</p><p class="stat-detail">' + esc(next.cls.room || '') + '</p></div>' +
+      '</div>' +
+      '<div class="portal-section"><h3 class="portal-section-title">My Week</h3><div class="booking-list">' +
+        list.map(function (x) {
+          return '<div class="booking-item"><div class="booking-dot booking-dot--' + (x.cls.colorKey === 'tangerine' ? 'tangerine' : 'teal') + '"></div>' +
+            '<div class="booking-info"><p class="booking-name">' + esc(x.cls.name) + '</p>' +
+            '<p class="booking-meta">' + join([x.s.day, time(x.s), x.cls.room, x.prog && x.prog.name + ' program', assisting(x.s)]) + '</p></div></div>';
+        }).join('') + '</div></div>';
+
+    mine.innerHTML = '<div class="instr-classes-grid">' + order.map(function (key) {
+      var g = groups[key];
+      g.slots.sort(function (x, y) { return slotInWeek(x) - slotInWeek(y); });
+      return '<div class="instr-class-card"><div class="instr-class-top"><div>' +
+          '<p class="instr-class-name">' + esc(g.cls.name) + '</p>' +
+          '<p class="instr-class-type">' + esc(g.prog ? g.prog.name + ' program' : g.cls.type) + '</p></div>' +
+          '<span class="instr-class-tag">Active</span></div>' +
+        '<div class="instr-class-slots">' + g.slots.map(function (s) {
+          return '<div class="instr-slot-row instr-slot-row--real"><span class="instr-slot-day">' + esc(s.day) + '</span>' +
+            '<span class="instr-slot-time">' + esc(time(s)) + '</span>' +
+            '<span class="instr-slot-enrolled">' + join([s.trackLabel, assisting(s)]) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="instr-class-meta">' + join([g.cls.durationMin && g.cls.durationMin + ' min', g.cls.room]) + '</div></div>';
+    }).join('') + '</div>';
   }
 
   FLO.afterLogin = function (role) {
@@ -233,7 +315,7 @@
       if (typeof children !== 'undefined' && Array.isArray(children)) children.length = 0;
     } else {
       var ig = $('instructorGreeting'); if (ig) ig.textContent = greeting() + ', ' + first + '.';
-      var iw = $('instructorWelcome'); if (iw) iw.textContent = 'Welcome, ' + first + '.';
+      showMyClasses();
     }
 
     portal.classList.add('real-account');
@@ -338,7 +420,7 @@
 
   /* ── Administrator: the Accounts page ───────────────── */
   var A = {
-    root: null, rows: [], filter: 'pending', query: '', loaded: false, timer: null
+    root: null, rows: [], filter: 'pending', query: '', linkId: null, loaded: false, timer: null
   };
 
   var FILTERS = [
@@ -432,7 +514,24 @@
     return [r.full_name, r.email, r.phone].join(' ').toLowerCase().indexOf(q) !== -1;
   }
 
+  function canLink(r) { return !!(r && r.role === 'instructor' && r.status === 'approved' && FLO.studio); }
+
+  // Choose which instructor record an approved account belongs to.
+  function linkPanelHTML(r) {
+    var mine = FLO.studio.instructorFor(r.id);
+    var free = instructors.filter(function (i) { return i === mine || (!i.profileId && i.status !== 'inactive'); });
+    return '<span class="acc-link">' +
+      '<select class="admin-panel-select" data-acclink aria-label="Instructor profile for ' + esc(r.full_name || r.email) + '">' +
+        '<option value="" disabled' + (mine ? '' : ' selected') + '>Choose…</option>' +
+        '<option value="+new">Create a new instructor</option>' +
+        free.map(function (i) { return '<option value="' + esc(i.id) + '"' + (i === mine ? ' selected' : '') + '>Link to ' + esc(i.name) + '</option>'; }).join('') +
+      '</select>' +
+      '<button type="button" class="btn-admin-primary acc-btn" data-aact="link-save">Save</button>' +
+      '<button type="button" class="wsite-small" data-aact="link-cancel">Cancel</button></span>';
+  }
+
   function rowHTML(r) {
+    var linked = canLink(r) && FLO.studio.canWrite ? FLO.studio.instructorFor(r.id) : null;
     var initial = (r.full_name || r.email || '?').trim().charAt(0).toUpperCase();
     var actions = '';
     if (r.status === 'pending') {
@@ -444,7 +543,11 @@
         '<button type="button" class="btn-admin-primary acc-btn" data-aact="approve">Approve</button>' +
         '<button type="button" class="wsite-small wsite-small--danger" data-aact="reject">Reject</button>';
     } else if (r.status === 'approved') {
-      actions = '<button type="button" class="wsite-small wsite-small--danger" data-aact="revoke">Remove access</button>';
+      if (canLink(r)) {
+        actions = A.linkId === r.id ? linkPanelHTML(r)
+          : '<button type="button" class="wsite-small" data-aact="link">' + (linked ? 'Change link' : 'Link instructor') + '</button>';
+      }
+      actions += '<button type="button" class="wsite-small wsite-small--danger" data-aact="revoke">Remove access</button>';
     } else {
       actions = '<button type="button" class="wsite-small" data-aact="reinstate">Reinstate</button>';
     }
@@ -459,6 +562,7 @@
         '<span class="wsite-badges">' +
           '<span class="wsite-badge">' + (r.role === 'instructor' ? 'Instructor' : 'Client') + '</span>' +
           '<span class="wsite-badge' + (r.status === 'pending' ? ' wsite-badge--accent' : '') + '">' + esc(STATUS_LABEL[r.status] || r.status) + '</span>' +
+          (linked ? '<span class="wsite-badge">Linked to ' + esc(linked.name) + '</span>' : '') +
           '<span class="wsite-badge">Registered ' + esc(fmtDate(r.created_at)) + '</span>' +
         '</span>' +
         decided +
@@ -488,13 +592,34 @@
     reinstate: { to: 'approved', done: 'Access restored.' }
   };
 
+  async function onLink(act, row, li, btn) {
+    if (act === 'link-cancel') { A.linkId = null; status(''); renderList(); return; }
+    if (act === 'link') {
+      if (!FLO.studio.canWrite) { status('Studio data is still loading. Please try again in a moment.', 'err'); return; }
+      A.linkId = row.id;
+      renderList();
+      return;
+    }
+    var value = li.querySelector('[data-acclink]').value;
+    if (!value) { status('Choose an instructor first.', 'err'); return; }
+    btn.disabled = true;
+    status('Saving…', 'busy');
+    var res = await FLO.studio.linkInstructor(row, value === '+new' ? '' : value);
+    if (!res.ok) { btn.disabled = false; status('Could not link: ' + res.error, 'err'); return; }
+    A.linkId = null;
+    renderList();
+    status((row.full_name || row.email) + ': linked to ' + res.instructor.name + '.', 'ok');
+  }
+
   async function onAction(e) {
     var btn = e.target.closest('[data-aact]');
     if (!btn || btn.disabled) return;
     var li = btn.closest('[data-id]');
     var id = li && li.getAttribute('data-id');
     var row = A.rows.filter(function (r) { return r.id === id; })[0];
-    var def = ACTIONS[btn.getAttribute('data-aact')];
+    var act = btn.getAttribute('data-aact');
+    if (row && act.indexOf('link') === 0) { await onLink(act, row, li, btn); return; }
+    var def = ACTIONS[act];
     if (!row || !def) return;
 
     var name = row.full_name || row.email;
@@ -515,8 +640,11 @@
     }
     var again = await loadRows();
     if (!again.ok) { status('Saved, but the list could not be refreshed: ' + again.error, 'err'); return; }
+    var now = A.rows.filter(function (r) { return r.id === id; })[0];
+    var needsLink = def.to === 'approved' && canLink(now) && FLO.studio.canWrite && !FLO.studio.instructorFor(id);
+    if (needsLink) { A.filter = 'instructors'; A.query = ''; A.root.querySelector('#accSearch').value = ''; A.linkId = id; }
     render();
-    status(name + ': ' + def.done, 'ok');
+    status(name + ': ' + def.done + (needsLink ? ' Now choose which instructor this is.' : ''), 'ok');
   }
 
   async function reload() {

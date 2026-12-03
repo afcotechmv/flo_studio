@@ -110,6 +110,7 @@
         return {
           id: i.id, name: clean(i.name), nickname: clean(i.nickname || i.name), bio: clean(i.bio),
           status: ['active', 'on-leave', 'inactive'].indexOf(i.status) > -1 ? i.status : 'active',
+          profileId: i.profile_id || null,
           phone: clean(p.phone), dob: clean(p.dob),
           qualifications: clean(p.qualifications), experience: clean(p.experience)
         };
@@ -226,7 +227,8 @@
         ['the date of birth', i.dob], ['the qualifications', i.qualifications], ['the experience', i.experience]]);
       rows.instructors.push({
         id: i.id, name: String(i.name || '').trim(), nickname: String(i.nickname || i.name || '').trim(),
-        bio: String(i.bio || ''), status: i.status || 'active'
+        bio: String(i.bio || ''), status: i.status || 'active',
+        profile_id: i.profileId || null
       });
       rows.instructor_private.push({
         instructor_id: i.id, phone: String(i.phone || ''), dob: String(i.dob || ''),
@@ -289,7 +291,7 @@
   var COLS = {
     rooms: 'id,name',
     tracks: 'id,name,label,days',
-    instructors: 'id,name,nickname,bio,status',
+    instructors: 'id,name,nickname,bio,status,profile_id',
     classes: 'id,name,audience,type,color_key,fixed,duration_min,max_size,price_mvr,room_id,active,show_on_website',
     class_slots: 'id,class_id,day,time,instructor_id,assisting_instructor_id,day_option_group,active,is_full',
     programs: 'id,name,description,price_mvr,billing_period,class_ids,active,show_on_website',
@@ -506,6 +508,48 @@
       return { ok: false };
     });
     return running;
+  };
+
+  // The instructor record linked to a registered account, or null.
+  S.instructorFor = function (profileId) {
+    if (!profileId) return null;
+    return D().instructors.filter(function (i) { return i.profileId === profileId; })[0] || null;
+  };
+
+  // Administrator: link an account to an existing instructor record, or to a
+  // new one when instructorId is empty. An account has at most one record.
+  S.linkInstructor = async function (profile, instructorId) {
+    if (!S.canWrite) return { ok: false, error: 'Studio data is still loading or is not connected.' };
+    var list = D().instructors;
+    var old = S.instructorFor(profile.id);
+    var target = null, created = false;
+    if (instructorId) {
+      target = byId(list, instructorId);
+      if (!target) return { ok: false, error: 'That instructor no longer exists.' };
+      if (target.profileId && target.profileId !== profile.id) return { ok: false, error: 'That instructor is already linked to another account.' };
+    } else {
+      var name = clean(profile.full_name).trim().slice(0, 80) || clean(String(profile.email || '').split('@')[0]).slice(0, 80) || 'Instructor';
+      var base = saySlug(name, 'instructor').slice(0, 50).replace(/-+$/, '');
+      var id = base, n = 2;
+      while (byId(list, id)) { id = base + '-' + n; n++; }
+      target = { id: id, name: name, nickname: name, bio: '', status: 'active', profileId: null,
+                 phone: clean(profile.phone).slice(0, 40), dob: '', qualifications: '', experience: '' };
+      list.push(target);
+      created = true;
+    }
+    var before = target.profileId;
+    if (old && old !== target) old.profileId = null;
+    target.profileId = profile.id;
+    var r = await S.syncNow();
+    if (!r || !r.ok) {
+      target.profileId = before;
+      if (old) old.profileId = profile.id;
+      if (created) list.splice(list.indexOf(target), 1);
+      emit();
+      return { ok: false, error: (r && r.error) || 'The link could not be saved. See the message at the bottom of the page.' };
+    }
+    emit();
+    return { ok: true, instructor: target };
   };
 
   // Called after anything that may have changed the data.

@@ -1884,14 +1884,8 @@
                 </div>
             </nav>
 
-            <!-- Shown instead of the sample timetable for a real instructor account -->
-            <div class="portal-empty sample-empty">
-                <h2 id="instructorWelcome">Welcome.</h2>
-                <p>Your timetable, class rosters and attendance will appear here once the studio links your account to your classes.</p>
-            </div>
-
             <!-- PORTAL BODY -->
-            <div class="portal-body sample-only">
+            <div class="portal-body">
 
                 <!-- SIDEBAR -->
                 <aside class="portal-sidebar">
@@ -1907,7 +1901,7 @@
                         </button>
                         <button class="instr-sidebar-link" data-iview="sub-requests">
                             <span class="sidebar-icon">⇄</span> Sub Requests
-                            <span class="instr-badge" id="subBadge">1</span>
+                            <span class="instr-badge sample-only" id="subBadge">1</span>
                         </button>
                     </nav>
                 </aside>
@@ -1931,7 +1925,9 @@
                             </div>
                         </div>
 
-                        <div class="portal-stats">
+                        <div class="sample-empty" id="instrRealDash"></div>
+
+                        <div class="portal-stats sample-only">
                             <div class="stat-card">
                                 <p class="stat-label">Classes This Week</p>
                                 <p class="stat-value">4</p>
@@ -1955,7 +1951,7 @@
                             </div>
                         </div>
 
-                        <div class="portal-section">
+                        <div class="portal-section sample-only">
                             <h3 class="portal-section-title">Upcoming Classes</h3>
                             <div class="booking-list">
                                 <div class="booking-item">
@@ -1998,7 +1994,7 @@
                             <div class="quick-actions">
                                 <button class="quick-action-btn" data-iview="attendance">Mark Attendance</button>
                                 <button class="quick-action-btn" data-iview="sub-requests">View Sub Requests</button>
-                                <button class="quick-action-btn" data-iview="my-schedule">My Schedule</button>
+                                <button class="quick-action-btn" data-iview="my-classes">My Schedule</button>
                             </div>
                         </div>
                     </section>
@@ -2019,7 +2015,9 @@
                         <!-- SUB-PANEL: My Classes (existing roster cards) -->
                         <div class="instr-subpanel active" id="instrsub-mine">
 
-                        <div class="instr-classes-grid">
+                        <div class="sample-empty" id="instrRealMine"></div>
+
+                        <div class="instr-classes-grid sample-only">
 
                             <div class="instr-class-card">
                                 <div class="instr-class-top">
@@ -2143,6 +2141,8 @@
                             <p class="portal-view-sub">Mark who showed up for each class.</p>
                         </div>
 
+                        <p class="admin-empty-note sample-empty">Attendance is not connected yet. Your student lists will appear here once it is ready.</p>
+                        <div class="sample-only">
                         <!-- Class selector -->
                         <div class="portal-section">
                             <div class="attend-class-tabs" id="attendClassTabs">
@@ -2358,6 +2358,7 @@
                             </div>
                         </div>
 
+                        </div>
                     </section>
 
                     <!-- ── VIEW: SUB REQUESTS ── -->
@@ -2367,6 +2368,8 @@
                             <p class="portal-view-sub">Arrange a sub with a colleague first, then submit here for admin to confirm.</p>
                         </div>
 
+                        <p class="admin-empty-note sample-empty">Sub requests are not connected yet. Please contact the studio directly to arrange a sub.</p>
+                        <div class="sample-only">
                         <!-- HOW IT WORKS -->
                         <div class="portal-section">
                             <div class="sub-how-it-works">
@@ -2440,6 +2443,7 @@
                                     <span class="booking-status status--pending">Pending admin</span>
                                 </div>
                             </div>
+                        </div>
                         </div>
 
                     </section>
@@ -2840,15 +2844,6 @@
             if (user.role === 'client')     clientPortal.classList.add('portal-active');
             if (user.role === 'instructor') {
                 instructorPortal.classList.add('portal-active');
-
-                // Show on-leave notice if admin has marked this instructor as on leave.
-                // For the demo, we look up "amu" (the logged-in instructor placeholder).
-                // When real auth is built, use the actual logged-in instructor's ID.
-                const demoInstructor = getInstructor('amu');
-                if (demoInstructor && demoInstructor.status === 'on-leave') {
-                    const notice = document.getElementById('instrLeaveNotice');
-                    if (notice) notice.classList.remove('hidden');
-                }
             }
             if (user.role === 'admin')      adminPortal.classList.add('portal-active');
             if (window.FLO && FLO.afterLogin) FLO.afterLogin(user.role);
@@ -3104,7 +3099,7 @@
 
             // ── QUICK ACTION BUTTONS ────────────────────────
             // These also navigate to a view, same logic
-            document.querySelectorAll('.quick-action-btn').forEach(function(btn) {
+            document.querySelectorAll('#clientPortal .quick-action-btn').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 const targetView = this.getAttribute('data-view');
 
@@ -4235,8 +4230,8 @@
                 f.phone.value = ''; f.status.value = 'active';
                 f.qualifications.value = ''; f.experience.value = '';
                 f.bio.value = ''; f.note.textContent = ''; f.editingId.value = '';
-                document.getElementById('instrModalTitle').textContent = 'New Instructor';
-                document.getElementById('instrModalTagline').textContent = 'Add an instructor to the FLO Studio roster.';
+                document.getElementById('instructorModalTitle').textContent = 'New Instructor';
+                document.getElementById('instructorModalTagline').textContent = 'Add an instructor to the FLO Studio roster.';
                 document.getElementById('btnSubmitInstructor').textContent = 'Add Instructor →';
                 document.getElementById('instrModalAvatar').textContent = '?';
             }
@@ -4255,8 +4250,8 @@
                 f.bio.value            = instr.bio             || '';
                 f.editingId.value      = instrId;
                 updateInstrAvatar();
-                document.getElementById('instrModalTitle').textContent = 'Edit Instructor';
-                document.getElementById('instrModalTagline').textContent = 'Update ' + instr.name + '\'s profile.';
+                document.getElementById('instructorModalTitle').textContent = 'Edit Instructor';
+                document.getElementById('instructorModalTagline').textContent = 'Update ' + instr.name + '\'s profile.';
                 document.getElementById('btnSubmitInstructor').textContent = 'Save Changes →';
                 document.getElementById('instructorModal').classList.add('modal-open');
             }
