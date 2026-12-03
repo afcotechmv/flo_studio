@@ -83,6 +83,13 @@
     return s || fallback;
   }
   S.slug = saySlug;
+  // A unique identifier that always fits the 60 characters ID_RE allows.
+  S.newId = function (list, text, fallback) {
+    var base = saySlug(text, fallback).slice(0, 55).replace(/-+$/, '');
+    var id = base, n = 2;
+    while (byId(list, id)) { id = base + '-' + n; n++; }
+    return id;
+  };
   S.fmt12 = fmt12;
 
   /* ── Rows <-> in-memory shapes ──────────────────────── */
@@ -1009,6 +1016,8 @@
     for (var i = 0; i < all.length; i++) {
       var o = all[i];
       if (o.id === ignoreId || o.active === false || o.day !== cand.day) continue;
+      var op = o.programId ? byId(d.programs, o.programId) : null;
+      if (o.programId && (!op || op.active === false)) continue;
       if (o.classId === cand.classId && o.time === cand.time && o.programId === undefined) {
         return 'This class already runs on ' + cand.day + ' at ' + fmt12(cand.time) + '.';
       }
@@ -1028,11 +1037,7 @@
   };
 
   function newSlotId(cls, day, time) {
-    var d = D();
-    var base = (cls.id + '-' + day.toLowerCase() + '-' + time.replace(':', '')).slice(0, 78);
-    var id = base, n = 2;
-    while (byId(d.classSlots, id)) { id = base + '-' + n; n++; }
-    return id;
+    return S.newId(D().classSlots, cls.id + '-' + day + '-' + time.replace(':', ''), 'time');
   }
 
   function note(text) {

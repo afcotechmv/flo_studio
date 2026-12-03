@@ -259,8 +259,20 @@ function getSlotsForDay(day) {
 // All active slots across both standalone classes and programs —
 // used by the conflict checker when scheduling new slots.
 function getAllActiveSlots() {
-    return classSlots.filter(s => s.active !== false)
-        .concat(programSlots.filter(s => s.active !== false));
+    return classSlots.concat(programSlots).filter(function (s) {
+        const cls  = getClass(s.classId);
+        const prog = s.programId ? getProgram(s.programId) : null;
+        return s.active !== false && cls && cls.active !== false &&
+            (!s.programId || (prog && prog.active !== false));
+    });
+}
+
+// Does a class starting at `time` overlap this existing slot? (same day assumed)
+function slotOverlaps(slot, cls, time) {
+    const mins  = t => Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]);
+    const other = getClass(slot.classId);
+    const a = mins(time), b = mins(slot.time);
+    return a < b + ((other && other.durationMin) || 50) && b < a + ((cls && cls.durationMin) || 50);
 }
 
 

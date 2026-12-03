@@ -28,6 +28,34 @@ body {
 }
 
 /* ── NAVBAR ── */
+/* Shown while a signed-in person's portal is reopened after a refresh. */
+html.resuming body { visibility: hidden; overflow: hidden; }
+html.resuming::before {
+  content: "FLO Studio";
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Georgia', serif;
+  font-size: 24px;
+  font-weight: bold;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--teal);
+  background: var(--white);
+}
+
+.demo-bar {
+  padding: 5px 16px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-align: center;
+  color: var(--text-dark);
+  background: var(--tangerine-light);
+}
+
 .navbar {
   display: flex;
   justify-content: space-between;

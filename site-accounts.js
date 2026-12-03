@@ -102,15 +102,23 @@
       }
       return { ok: false, message: 'Could not reach the server. Please try again.' };
     }
+    return openProfile(res.data.user.id, tab, false);
+  };
 
+  // Already signed in from before a page load.
+  FLO.accountResume = function (userId) { return openProfile(userId, '', true); };
+
+  // Loads the profile and decides whether this person may enter.
+  async function openProfile(userId, tab, resuming) {
     var p;
     try {
-      p = await FLO.sb.from('profiles').select(COLUMNS).eq('id', res.data.user.id).maybeSingle();
+      p = await FLO.sb.from('profiles').select(COLUMNS).eq('id', userId).maybeSingle();
     } catch (err) {
       p = { error: err };
     }
     function deny(message) { return FLO.signOut().then(function () { return { ok: false, message: message }; }); }
 
+    if (p.error && resuming) return { ok: false };   // a connection problem: keep the sign-in
     if (p.error) return deny('Could not load your account. Please try again.');
     if (!p.data) return deny('No FLO account was found for this email address. Please create an account first.');
 
@@ -126,7 +134,7 @@
 
     FLO.account = prof;
     return { ok: true, role: prof.role, profile: prof };
-  };
+  }
 
   /* ── After sign-in: names, notices, approval gate ───── */
   function toast(message) {

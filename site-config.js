@@ -17,6 +17,7 @@
   var SUPABASE_URL = 'https://aacquxvvxybjkwjsjqwc.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_yH9gEPwtqjp2H1-AK4CJPA_nkpVtNTV';
   var BUCKET = 'site-images';
+  var ROLE_KEY = 'flo_last_portal';
 
   var FLO = (window.FLO = window.FLO || {});
 
@@ -127,6 +128,36 @@
   FLO.signOut = async function () {
     if (!FLO.sb) return;
     try { await FLO.sb.auth.signOut(); } catch (e) { /* ignore */ }
+    // Forget the stored sign-in even when the server could not be reached,
+    // so that a reload never brings a signed-out person back in.
+    try {
+      window.localStorage.removeItem(ROLE_KEY);
+      window.localStorage.removeItem('sb-' + SUPABASE_URL.split('//')[1].split('.')[0] + '-auth-token');
+    } catch (e) { /* ignore */ }
+  };
+
+  // The portal last opened, so that a refresh returns to it.
+  FLO.rememberRole = function (role) {
+    try { window.localStorage.setItem(ROLE_KEY, role); } catch (e) { /* ignore */ }
+  };
+
+  // After a page load: the portal this signed-in person may return to, or ''.
+  // The database is asked again, so a removed account does not get back in.
+  FLO.resumeRole = async function () {
+    var role = '';
+    try { role = window.localStorage.getItem(ROLE_KEY) || ''; } catch (e) { /* ignore */ }
+    if (!FLO.sb || !role) return '';
+    try {
+      var s = await FLO.sb.auth.getSession();
+      var user = s.data && s.data.session && s.data.session.user;
+      if (!user) return '';
+      if (role === 'admin') {
+        var a = await FLO.sb.from('admin_roles').select('email').maybeSingle();
+        return !a.error && a.data ? 'admin' : '';
+      }
+      var res = await FLO.accountResume(user.id);
+      return res.ok && res.role === role ? role : '';
+    } catch (err) { return ''; }
   };
 
   /* ── Image upload (with in-browser compression) ─────── */

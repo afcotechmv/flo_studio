@@ -5,11 +5,23 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>FLO Studio</title>
         <link rel="stylesheet" href="style.css"/>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+        <script>
+            // Signed in before a refresh: show a loading screen, not the public page,
+            // until the sign-in has been checked (or 8 seconds have passed).
+            try {
+                if (localStorage.getItem('flo_last_portal')) {
+                    document.documentElement.classList.add('resuming');
+                    setTimeout(function() { document.documentElement.classList.remove('resuming'); }, 8000);
+                }
+            } catch (e) { /* storage blocked: show the public page */ }
+        </script>
+
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     </head>
     <body>
+        <!-- Remove this line at launch -->
+        <div class="demo-bar" role="note">Demo version · sample content</div>
           <!-- NAVBAR -->
         <nav class="navbar">
             <div class="nav-logo">FLO Studio</div>
@@ -237,7 +249,7 @@
                 <div class="child-form">
                     <div class="settings-field">
                         <label>Program Name</label>
-                        <input type="text" id="newProgramName" placeholder="e.g. Fusion" />
+                        <input type="text" id="newProgramName" maxlength="60" placeholder="e.g. Fusion" />
                     </div>
 
                     <div class="child-form-row">
@@ -257,7 +269,7 @@
 
                     <div class="settings-field">
                         <label>Description (optional)</label>
-                        <input type="text" id="newProgramDesc" placeholder="e.g. 2 ballet sessions + 1 aerial session per week" />
+                        <input type="text" id="newProgramDesc" maxlength="500" placeholder="e.g. 2 ballet sessions + 1 aerial session per week" />
                     </div>
 
                     <div class="settings-field">
@@ -2836,6 +2848,13 @@
             loginHint.textContent = '';
 
 
+            enterPortal(user.role);
+            });
+
+            function enterPortal(role) {
+            const user = { role: role };
+            FLO.rememberRole(role);
+
             // Hide all public sections including the navbar
             publicSections.forEach(s => s.style.display = 'none');
             document.querySelector('.navbar').style.display = 'none';
@@ -2854,7 +2873,7 @@
             loginBtn.onclick = function() {   // sign out (admin session too), then reload
                 (window.FLO && FLO.signOut ? FLO.signOut() : Promise.resolve()).then(function() { location.reload(); });
             };
-            });
+            }
 
                         // ── CLIENT PORTAL SIDEBAR NAVIGATION ───────────
             // When a sidebar button is clicked:
@@ -3809,7 +3828,12 @@
                             // Save
                             const input = item.querySelector('.config-edit-input');
                             const newName = input.value.trim();
+                            const errEl = document.getElementById('roomError');
                             if (!newName) return;
+                            if (rooms.some(r => r !== room && r.name.toLowerCase() === newName.toLowerCase())) {
+                                errEl.textContent = 'A room with that name already exists.'; return;
+                            }
+                            errEl.textContent = '';
                             // Classes keep their room by name, so they follow a rename.
                             classes.forEach(function(c) { if (c.room === room.name) c.room = newName; });
                             room.name = newName;
@@ -3831,11 +3855,17 @@
                         const roomId = this.getAttribute('data-room-id');
                         const room = getRoom(roomId);
                         if (!room) return;
-                        if (confirm('Delete room "' + room.name + '"?')) {
+                        const using = classes.filter(c => c.room === room.name);
+                        const warning = using.length
+                            ? '\n\nThese classes use it and will have no room: ' + using.map(c => c.name).join(', ') + '.' : '';
+                        if (confirm('Delete room "' + room.name + '"?' + warning)) {
+                            using.forEach(function(c) { c.room = ''; });
                             const idx = rooms.findIndex(r => r.id === roomId);
                             if (idx > -1) rooms.splice(idx, 1);
                             buildConfigRoomList();
                             refreshRoomDropdowns();
+                            buildAdminClassList('adult', 'adminClassListAdult');
+                            buildAdminClassList('kids', 'adminClassListKids');
                         }
                     });
                 });
@@ -4827,12 +4857,9 @@
                 if (!container || typeof programs === 'undefined') return;
 
                 const activePrograms = programs.filter(p => p.active !== false);
-                if (activePrograms.length === 0) {
-                    container.innerHTML = '<p class="admin-empty-note">No programs yet.</p>';
-                    return;
-                }
+                const removedPrograms = programs.filter(p => p.active === false);
 
-                let html = '';
+                let html = activePrograms.length ? '' : '<p class="admin-empty-note">No programs yet.</p>';
                 activePrograms.forEach(function(program) {
                     const includedClasses = program.classIds.map(getClass).filter(Boolean);
                     const slots = getProgramSlots(program.id);
@@ -4873,7 +4900,7 @@
                                 '<p class="admin-program-card-price">MVR ' + Number(program.priceRf || 0).toLocaleString() + ' / ' + escHtml(program.billingPeriod) + (program.showOnWebsite === false ? ' · Not on website' : '') + '</p>' +
                                 '<button class="btn-admin-schedule" data-program-id="' + program.id + '">Schedule ▾</button>' +
                                 '<button class="btn-admin-edit-class" data-program-id="' + program.id + '">Edit</button>' +
-                                '<button class="btn-admin-delete-class" data-program-id="' + program.id + '">Delete</button>' +
+                                '<button class="btn-admin-delete-class" data-program-id="' + program.id + '">Remove</button>' +
                             '</div>' +
                         '</div>' +
                         '<p class="admin-program-card-desc">' + escHtml(program.description || '') + '</p>' +
@@ -4883,7 +4910,24 @@
                     '</div>';
                 });
 
+                if (removedPrograms.length) {
+                    html += '<h3 class="portal-section-title">Removed programs</h3>' + removedPrograms.map(function(p) {
+                        return '<div class="admin-program-card admin-program-card-top">' +
+                            '<p class="admin-program-card-name">' + escHtml(p.name) + '</p>' +
+                            '<button class="btn-admin-reactivate" data-program-id="' + p.id + '">Restore</button></div>';
+                    }).join('');
+                }
                 container.innerHTML = html;
+
+                container.querySelectorAll('.btn-admin-reactivate[data-program-id]').forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        const program = getProgram(this.getAttribute('data-program-id'));
+                        if (!program) return;
+                        program.active = true;
+                        buildAdminProgramList();
+                        buildAdminDashboardStats();
+                    });
+                });
 
                 // Wire Schedule buttons
                 container.querySelectorAll('.btn-admin-schedule[data-program-id]').forEach(function(btn) {
@@ -4906,7 +4950,7 @@
                     btn.addEventListener('click', function() {
                         const program = getProgram(this.getAttribute('data-program-id'));
                         if (!program) return;
-                        if (confirm('Delete program "' + program.name + '"? This cannot be undone.')) {
+                        if (confirm('Remove program "' + program.name + '"? It will no longer be offered. You can restore it later.')) {
                             program.active = false;
                             buildAdminProgramList();
                             buildAdminDashboardStats();
@@ -4983,7 +5027,7 @@
                     return '<option value="' + cls.id + '">' + cls.name + ' (' + cls.type + ')</option>';
                 }).join('');
 
-                const instrOptions = instructors.map(function(instr) {
+                const instrOptions = instructors.filter(i => i.status !== 'inactive').map(function(instr) {
                     return '<option value="' + instr.id + '">' + instr.name + '</option>';
                 }).join('');
 
@@ -5113,10 +5157,7 @@
                 for (let h = 6; h <= 22; h++) hours.push(String(h).padStart(2, '0') + ':00');
 
                 // Check against ALL existing slots (both classSlots and programSlots)
-                const allOtherSlots = getAllActiveSlots().filter(function(s) {
-                    // Exclude slots already in THIS program for THIS class (we're adding more)
-                    return !(s.programId === programId && s.classId === classId && s.day === day);
-                });
+                const allOtherSlots = getAllActiveSlots();
 
                 let gridHtml = '<p class="admin-slot-grid-day-label">' + day + ' — pick a time:</p><div class="admin-slot-grid">';
 
@@ -5130,13 +5171,13 @@
 
                     // Instructor conflict
                     const instrConflict = !alreadyScheduled && allOtherSlots.find(function(s) {
-                        return s.instructorId === selectedInstructorId && s.day === day && s.time === time;
+                        return s.instructorId === selectedInstructorId && s.day === day && slotOverlaps(s, cls, time);
                     });
 
                     // Room conflict (only meaningful if we have a class with a room)
                     const roomConflict = !alreadyScheduled && cls && allOtherSlots.find(function(s) {
                         const otherCls = getClass(s.classId);
-                        return otherCls && otherCls.room === cls.room && s.day === day && s.time === time;
+                        return cls.room && otherCls && otherCls.room === cls.room && s.day === day && slotOverlaps(s, cls, time);
                     });
 
                     let cellClass = 'admin-slot-cell';
@@ -5199,10 +5240,7 @@
                         const group = groupInput ? groupInput.value.trim() || null : null;
 
                         // Generate unique slot id
-                        let baseId = programId + '-' + classId + '-' + day.toLowerCase() + '-' + time.replace(':', '');
-                        let slotId = baseId;
-                        let n = 2;
-                        while (programSlots.some(s => s.id === slotId)) { slotId = baseId + '-' + n; n++; }
+                        const slotId = FLO.studio.newId(programSlots, programId + '-' + classId + '-' + day + '-' + time.replace(':', ''), 'session');
 
                         const newSlot = {
                             id: slotId,
@@ -5394,10 +5432,7 @@
                     buildAdminDashboardStats();
                 } else {
                     // ── CREATE new program → launch scheduling wizard ──
-                    let baseId = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                    let newId = baseId;
-                    let suffix = 2;
-                    while (programs.some(p => p.id === newId)) { newId = baseId + '-' + suffix; suffix++; }
+                    const newId = FLO.studio.newId(programs, name, 'program');
 
                     const newProgram = {
                         id: newId,
@@ -5526,14 +5561,11 @@
                 }
             }
 
-            function wizardFinish() {
+            async function wizardFinish() {
                 // Push all collected slots into programSlots
                 Object.keys(wizardClassSlots).forEach(function(classId) {
                     wizardClassSlots[classId].forEach(function(entry) {
-                        let baseId = wizardProgramId + '-' + classId + '-' + entry.day.toLowerCase() + '-' + entry.time.replace(':', '');
-                        let slotId = baseId;
-                        let n = 2;
-                        while (programSlots.some(s => s.id === slotId)) { slotId = baseId + '-' + n; n++; }
+                        const slotId = FLO.studio.newId(programSlots, wizardProgramId + '-' + classId + '-' + entry.day + '-' + entry.time.replace(':', ''), 'session');
                         programSlots.push({
                             id: slotId,
                             programId: wizardProgramId,
@@ -5551,7 +5583,10 @@
 
                 // Show a brief success note
                 const program = getProgram(wizardProgramId);
-                alert('✓ Schedule saved for ' + (program ? program.name : 'program') + '!');
+                const name = program ? program.name : 'program';
+                const saved = await FLO.studio.syncNow();
+                alert(saved && saved.ok ? '✓ Schedule saved for ' + name + '!'
+                    : 'The schedule for ' + name + ' is NOT saved yet. Please check the message on the page, and keep this page open.');
             }
 
             function commitWizardTrackTimes(classId) {
@@ -5626,7 +5661,7 @@
 
                 // Instructor picker (only shown when a track is active)
                 const instrOptions = '<option value="">Select instructor</option>' +
-                    instructors.map(function(instr) {
+                    instructors.filter(i => i.status !== 'inactive').map(function(instr) {
                         return '<option value="' + instr.id + '">' + instr.name + '</option>';
                     }).join('');
 
@@ -5740,13 +5775,13 @@
 
                         // Instructor conflict (only if instructor chosen)
                         const instrConflict = instructorId && otherSlots.find(function(s) {
-                            return s.instructorId === instructorId && s.time === time;
+                            return s.instructorId === instructorId && slotOverlaps(s, cls, time);
                         });
 
                         // Room conflict
                         const roomConflict = otherSlots.find(function(s) {
                             const otherCls = getClass(s.classId);
-                            return otherCls && otherCls.room === cls.room && s.time === time;
+                            return cls.room && otherCls && otherCls.room === cls.room && slotOverlaps(s, cls, time);
                         });
 
                         let cellClass = 'admin-slot-cell';
@@ -5871,27 +5906,10 @@
             });
             buildAdultEnrolGrid();     // a cached copy may already be loaded
 
-            document.querySelectorAll('.class-card').forEach(function(card) {
-                var el = card.querySelector('.class-lottie');
-                var anim = lottie.loadAnimation({
-                container: el,
-                renderer: 'svg',
-                loop: true,
-                autoplay: false,
-                path: el.getAttribute('data-src')
-                });
-
-                var speed = el.getAttribute('data-speed');
-                if (speed) anim.setSpeed(parseFloat(speed));
-
-                card.addEventListener('mouseenter', function() {
-                anim.goToAndPlay(0, true);
-                });
-
-                card.addEventListener('mouseleave', function() {
-                anim.goToAndStop(0, true);
-                });
-            });
+            // Return to the portal after a refresh, unless someone has already signed in again.
+            FLO.resumeRole().then(function(role) {
+                if (role && !document.querySelector('.portal-active')) enterPortal(role);
+            }).finally(function() { document.documentElement.classList.remove('resuming'); });
         </script>
     </body>
 </html>
