@@ -1187,10 +1187,7 @@
                         </div>
 
                         <!-- Shown instead of the sample figures and bookings for a real account -->
-                        <div class="portal-section sample-empty">
-                            <h3 class="portal-section-title">Your classes</h3>
-                            <p class="admin-empty-note">You are not enrolled in any classes yet. Open the Enrolment tab to choose your classes.</p>
-                        </div>
+                        <div class="sample-empty" id="clientRealDash"></div>
 
                         <!-- STAT CARDS -->
 
@@ -1307,9 +1304,7 @@
 
                         <!-- MY CLASSES SUB-TABS -->
                         <!-- Sara's tab is always shown. Child tabs added by JS when approved. -->
-                        <div class="portal-section sample-empty">
-                            <p class="admin-empty-note">You have no classes yet. Once you are enrolled, your upcoming and past classes appear here.</p>
-                        </div>
+                        <div class="sample-empty" id="clientRealMine"></div>
 
                         <div class="my-classes-tabs sample-only" id="myClassesTabs">
                             <button class="my-classes-tab active" data-classes-tab="sara">Sara</button>
@@ -1403,7 +1398,7 @@
                     <!-- ── VIEW: SCHEDULE ── -->
                     <section class="portal-view" id="view-schedule">
                         <div class="portal-view-header">
-                            <h2>Enrol for February</h2>
+                            <h2 id="enrolViewTitle">Enrol for February</h2>
                             <p class="portal-view-sub">Pick your classes for the month. Slots are limited — enrol early.</p>
                         </div>
 
@@ -1423,9 +1418,10 @@
                                     <span class="enrol-status-dot"></span>
                                     <div>
                                         <p class="enrol-status-title">Enrolment is open</p>
-                                        <p class="enrol-status-sub">February 2025 · Closes 31 Jan or when slots fill up</p>
+                                        <p class="enrol-status-sub" id="enrolStatusSub">February 2025 · Closes 31 Jan or when slots fill up</p>
                                     </div>
                                 </div>
+                                <select class="settings-select" id="enrolMonth" aria-label="Month" hidden></select>
                             </div>
 
                             <div class="timetable-wrap">
@@ -1699,7 +1695,7 @@
                         <div class="enrol-sidebar" id="enrolSidebar">
                             <div class="enrol-sidebar-inner">
                                 <p class="enrol-sidebar-title">Your Selection</p>
-                                <p class="enrol-sidebar-month">February 2025</p>
+                                <p class="enrol-sidebar-month" id="enrolSidebarMonth">February 2025</p>
 
                                 <div class="enrol-list" id="enrolList">
                                     <p class="enrol-empty" id="enrolEmpty">No classes selected yet.</p>
@@ -1711,6 +1707,7 @@
                                 </div>
 
                                 <button class="btn-enrol" id="btnEnrol" disabled>Confirm &amp; Enrol</button>
+                                <p class="enr-msg" id="enrolMsg" role="status"></p>
                                 <p class="enrol-note">You will be contacted to arrange payment.</p>
                             </div>
                         </div>
@@ -1725,9 +1722,7 @@
                             <p class="portal-view-sub">Your current classes for this month.</p>
                         </div>
 
-                        <div class="portal-section sample-empty">
-                            <p class="admin-empty-note">You have no current enrolment. Choose your classes in the Enrolment tab.</p>
-                        </div>
+                        <div class="sample-empty" id="clientRealMembership"></div>
 
                         <!-- CURRENT MONTH ENROLMENT -->
                         <div class="portal-section sample-only">
@@ -2763,6 +2758,7 @@
         <script src="site-admin.js"></script>
         <script src="site-accounts.js"></script>
         <script src="site-import.js"></script>
+        <script src="site-enrol.js"></script>
         <script>
             // Client, instructor and admin sign-in are all real (Supabase Auth);
             // see site-config.js and site-accounts.js. No demo logins remain.
@@ -2915,7 +2911,7 @@
             function getSlotId(btn) {
                 // Build a unique ID from the slot's data attributes
                 // e.g. "Flow-Mon-6:00 AM"
-                return btn.dataset.class + '-' + btn.dataset.day + '-' + btn.dataset.time;
+                return btn.dataset.slot || btn.dataset.class + '-' + btn.dataset.day + '-' + btn.dataset.time;
             }
 
             // Kept once at start-up: rewriting the list below removes the element
@@ -2980,6 +2976,7 @@
                         this.classList.add('selected');
                         this.querySelector('.tt-slot-meta').textContent = 'Selected';
                         enrolment[id] = {
+                            slotId:    this.dataset.slot || '',
                             className: this.dataset.class,
                             day:       this.dataset.day,
                             time:      this.dataset.time,
@@ -2999,6 +2996,7 @@
 
             // Confirm button — shows payment modal
             document.getElementById('btnEnrol').addEventListener('click', function() {
+                if (window.FLO && FLO.enrol && FLO.enrol.submit()) return;   // a real request was sent
                 const items  = Object.values(enrolment);
                 const total  = items.reduce((sum, i) => sum + parseInt(i.price), 0);
                 const summary = document.getElementById('paymentSummary');
@@ -3082,12 +3080,12 @@
                         slotDiv.innerHTML =
                             '<div class="ms-slot-info">' +
                                 '<span class="ms-slot-name">' + escHtml(className) + '</span>' +
-                                '<span class="ms-slot-meta">' + escHtml(time) + (isFull ? ' · Full' : (spots ? ' · ' + escHtml(spots) + ' spots' : ' · Open')) + '</span>' +
+                                '<span class="ms-slot-meta">' + escHtml(time) + (isFull ? ' · ' + escHtml(gridBtn.dataset.state || 'Full') : (spots ? ' · ' + escHtml(spots) + ' spots' : ' · Open')) + '</span>' +
                                 '<span class="ms-slot-price">' + (Number(price) > 0 ? 'MVR ' + escHtml(price) + ' / month' : 'Price to be confirmed') + '</span>' +
                             '</div>' +
                             '<button class="ms-slot-btn ' + (isFull ? 'full' : isSelected ? 'selected' : 'available') + '"' +
                                 (isFull ? ' disabled' : '') + '>' +
-                                (isFull ? 'Full' : isSelected ? '✓ Selected' : 'Select') +
+                                (isFull ? escHtml(gridBtn.dataset.state || 'Full') : isSelected ? '✓ Selected' : 'Select') +
                             '</button>';
 
                         // Wire up the mobile button to mirror the grid button
@@ -3747,8 +3745,8 @@
                 document.getElementById('adminStatInstructors').textContent =
                     (typeof instructors !== 'undefined') ? instructors.filter(i => i.status !== 'inactive').length : '–';
 
-                const pendingEnrolment = typeof pendingEnrolments !== 'undefined'
-                    ? pendingEnrolments.filter(r => r.status === 'pending').length : 0;
+                const pendingEnrolment = (typeof pendingEnrolments !== 'undefined'
+                    ? pendingEnrolments.filter(r => r.status === 'pending').length : 0) + FLO.enrol.pendingCount();
                 const pendingSubs = typeof pendingSubRequests !== 'undefined'
                     ? pendingSubRequests.filter(r => r.status === 'pending').length : 0;
                 document.getElementById('adminStatPending').textContent = pendingEnrolment + pendingSubs;
@@ -4362,7 +4360,7 @@
             let enrFilterStatus = 'pending';
 
             function countPendingEnrolments() {
-                return pendingEnrolments.filter(r => r.status === 'pending').length;
+                return pendingEnrolments.filter(r => r.status === 'pending').length + FLO.enrol.pendingCount();
             }
 
             function updateEnrBadges() {
@@ -4381,12 +4379,14 @@
                     return enrFilterStatus === 'all' || r.status === enrFilterStatus;
                 });
 
-                if (filtered.length === 0) {
+                // Real requests first (site-enrol.js), then the samples.
+                let html = FLO.enrol.adminHTML(enrFilterStatus);
+
+                if (filtered.length === 0 && !html) {
                     container.innerHTML = '<p class="admin-empty-note">No ' + (enrFilterStatus === 'all' ? '' : enrFilterStatus + ' ') + 'enrolment requests.</p>';
+                    updateEnrBadges();
                     return;
                 }
-
-                let html = '';
                 filtered.forEach(function(req) {
                     const isKids = req.type === 'kids';
                     const trackObj = req.trackLabel ? getTrackByLabel(req.trackLabel) : null;
@@ -4402,7 +4402,7 @@
                                 (isKids ? '🧒' : '🧘') +
                             '</div>' +
                             '<div class="admin-queue-info">' +
-                                '<p class="admin-queue-name">' + req.clientName + (isKids ? ' — for <strong>' + req.childName + '</strong>' : '') + '</p>' +
+                                '<p class="admin-queue-name">' + req.clientName + (isKids ? ' — for <strong>' + req.childName + '</strong>' : '') + ' <span class="wsite-badge">Sample</span></p>' +
                                 '<p class="admin-queue-detail">' + req.details + '</p>' +
                                 (trackObj ? '<p class="admin-queue-track">Track: ' + trackObj.name + ' (' + trackObj.days.join(', ') + ')</p>' : '') +
                                 '<p class="admin-queue-date">Submitted ' + req.submittedDate + '</p>' +
@@ -5888,6 +5888,7 @@
                     tt.innerHTML = built.html;
                     tt.style.gridTemplateColumns = '80px repeat(' + built.days + ', 1fr)';
                 }
+                FLO.enrol.decorate(tt);    // places left, and the client's own sign-ups
                 // Keep selections that still exist; drop the rest.
                 Object.keys(enrolment).forEach(function(id) {
                     const still = Array.from(tt.querySelectorAll('.tt-slot.available')).find(function(b) { return getSlotId(b) === id; });

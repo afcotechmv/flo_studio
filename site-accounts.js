@@ -152,6 +152,8 @@
     toast._timer = setTimeout(function () { t.classList.remove('is-visible'); }, 5000);
   }
 
+  FLO.toast = toast;
+
   function portalFor(role) { return $(role === 'instructor' ? 'instructorPortal' : 'clientPortal'); }
 
   function addBanner(portal, id, text, extraClass) {
@@ -206,8 +208,8 @@
     text.textContent = on
       ? 'You are previewing example information. It is not your own data.'
       : portal.id === 'instructorPortal'
-      ? 'Student lists, attendance and sub requests are not connected yet.'
-      : 'This is a new account, so there is nothing here yet. Your classes and children will appear here once they are recorded for you.';
+      ? 'Attendance and sub requests are not connected yet.'
+      : 'Your class sign-ups are real. Children, programs, payments and attendance are not connected yet.';
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'account-banner-btn';
@@ -294,16 +296,19 @@
         '<div class="instr-class-slots">' + g.slots.map(function (s) {
           return '<div class="instr-slot-row instr-slot-row--real"><span class="instr-slot-day">' + esc(s.day) + '</span>' +
             '<span class="instr-slot-time">' + esc(time(s)) + '</span>' +
-            '<span class="instr-slot-enrolled">' + join([s.trackLabel, assisting(s)]) + '</span></div>';
+            '<span class="instr-slot-enrolled">' + join([s.trackLabel, assisting(s)]) + '</span></div>' +
+            (s.programId ? '' : '<div class="enr-roster" data-roster="' + esc(s.id) + '">Loading students…</div>');
         }).join('') + '</div>' +
         '<div class="instr-class-meta">' + join([g.cls.durationMin && g.cls.durationMin + ' min', g.cls.room]) + '</div></div>';
     }).join('') + '</div>';
+    FLO.enrol.fillRoster();
   }
 
   FLO.afterLogin = function (role) {
     if (role === 'admin') {
       FLO.account = null;
       if (FLO.adminAccounts) FLO.adminAccounts.start();
+      FLO.enrol.start('admin');
       return;
     }
     var a = FLO.account;
@@ -331,6 +336,7 @@
     sampleBanner(portal, false);
     applyAccountState();
     startWatching();
+    FLO.enrol.start(a.role);
   };
 
   // A pending client may look but not act: stop the buttons that start an

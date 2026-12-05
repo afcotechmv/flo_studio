@@ -942,7 +942,7 @@
           var price = x.c.priceMvr == null ? 0 : x.c.priceMvr;
           return '<button class="tt-slot ' + (full ? 'full' : 'available') +
               (x.c.colorKey === 'tangerine' ? ' tt-slot--intensity' : '') + '"' +
-            ' data-class="' + esc(x.c.name) + '" data-day="' + esc(day) + '" data-time="' + esc(fmt12(time)) + '"' +
+            ' data-slot="' + esc(x.s.id) + '" data-class="' + esc(x.c.name) + '" data-day="' + esc(day) + '" data-time="' + esc(fmt12(time)) + '"' +
             ' data-price="' + esc(price) + '" data-spots=""' + (full ? ' disabled' : '') + '>' +
             '<span class="tt-slot-name">' + esc(x.c.name) + '</span>' +
             '<span class="tt-slot-meta">' + (full ? 'Full' : 'Open') + '</span></button>';

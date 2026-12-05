@@ -6279,6 +6279,29 @@ html.resuming::before {
 /* Real class times have no roster to open yet. */
 .instr-slot-row--real, .instr-slot-row--real:hover { cursor: default; background: none; }
 .acc-link { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+/* Class sign-ups */
+.enr-msg { margin: 10px 0 0; font-size: 13px; color: var(--text-mid); }
+.enr-msg:empty { display: none; }
+.enr-msg--ok { color: var(--teal-dark); }
+.enr-msg--err { color: #b3431f; }
+.enr-row-end { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.enr-status--pending { background: var(--tangerine-light); color: #9a4a1c; }
+.enr-status--approved { background: #e8f4f1; color: var(--teal-dark); }
+.enr-status--withdrawn { background: #e6e6e1; color: #55554f; }
+.enr-status--declined, .enr-status--cancelled { background: #fbe6df; color: #9a3412; }
+.enr-item--approved { border-left: 4px solid var(--teal); }
+.enr-item--approved .booking-dot { background: var(--teal); }
+.enr-item--pending { border-left: 4px solid var(--tangerine); }
+.enr-item--pending .booking-dot { background: var(--tangerine); }
+.enr-item--declined, .enr-item--cancelled, .enr-item--withdrawn { background: #f6f6f3; border-left: 4px solid #bbb; }
+.enr-item--declined, .enr-item--cancelled { border-left-color: #b3431f; }
+.enr-item--withdrawn .booking-dot { background: #bbb; }
+.enr-item--declined .booking-dot, .enr-item--cancelled .booking-dot { background: #b3431f; }
+.enr-item--declined .booking-name, .enr-item--cancelled .booking-name, .enr-item--withdrawn .booking-name { color: var(--text-mid); text-decoration: line-through; }
+.enr-roster { padding: 2px 0 10px; font-size: 13px; color: var(--text-mid); line-height: 1.6; overflow-wrap: anywhere; }
+#enrolMonth[hidden] { display: none; }
+.enrol-status-banner #enrolMonth { width: auto; }
+
 /* CSV import */
 .imp-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .imp-note { font-size: 13px; color: var(--text-mid); }
