@@ -387,6 +387,7 @@
     if (!reg || !login) return;
     reg.hidden = !on;
     login.hidden = on;
+    FLO.clearChecks(reg);
     $('loginTagline').textContent = on ? 'Create your account.' : 'Welcome back.';
     $('registerHint').textContent = '';
     $('registerHint').classList.remove('login-hint--ok');
@@ -408,6 +409,14 @@
     }
     enter(['loginEmail', 'loginPassword'], 'loginSubmit');
     enter(['regName', 'regPhone', 'regEmail', 'regPassword'], 'registerSubmit');
+
+    // Messages under each field as soon as it is filled in.
+    FLO.check($('regName'), FLO.checks.name);
+    FLO.check($('regPhone'), FLO.checks.phone);
+    FLO.check($('regEmail'), FLO.checks.email);
+    FLO.check($('regPassword'), function (v) {
+      return v.length < MIN_PASSWORD ? 'Please use at least ' + MIN_PASSWORD + ' characters.' : '';
+    });
 
     $('registerSubmit').addEventListener('click', async function () {
       var hint = $('registerHint');

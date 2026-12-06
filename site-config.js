@@ -34,6 +34,90 @@
   }
 
   /* ── Small utilities ────────────────────────────────── */
+  /* ── Pop-ups: a drag that starts inside should not close them ──
+     Pop-ups close when their dark background is clicked. If someone selects
+     text in a field and lets go of the mouse over the background, the browser
+     also reports a click on the background. That click is ignored here when
+     the press began inside the pop-up. Backgrounds are full-screen layers
+     with position: fixed, so this covers every pop-up on the site. */
+  var pressedOn = null;
+  window.addEventListener('pointerdown', function (e) { pressedOn = e.target; }, true);
+  window.addEventListener('click', function (e) {
+    var t = e.target, from = pressedOn;
+    pressedOn = null;
+    if (!from || from === t || !(t instanceof Element) || !t.contains(from)) return;
+    if (getComputedStyle(t).position !== 'fixed') return;
+    e.stopImmediatePropagation();
+  }, true);
+
+  /* ── Field checks while typing ─────────────────────────
+     FLO.check(input, test): test(value, leaving) returns a message, or ''
+     when the value is fine. The message appears under the field when the
+     person finishes the field (change / leaving it), and disappears as soon
+     as they correct it. Empty fields are left to the form's own Submit check.
+     "leaving" is true when the person has left the field, so a test can wait
+     until then for things that look wrong only half-way through typing
+     (such as a date's year). */
+  function showFieldError(el, msg) {
+    var box = el.nextElementSibling;
+    if (!box || !box.classList.contains('field-error')) box = null;
+    if (!msg) {
+      el.classList.remove('is-invalid');
+      el.removeAttribute('aria-invalid');
+      if (box) box.remove();
+      return;
+    }
+    if (!box) {
+      box = document.createElement('p');
+      box.className = 'field-error';
+      box.setAttribute('role', 'alert');
+      el.insertAdjacentElement('afterend', box);
+    }
+    box.textContent = msg;
+    el.classList.add('is-invalid');
+    el.setAttribute('aria-invalid', 'true');
+  }
+  FLO.check = function (el, test) {
+    if (!el || el.getAttribute('data-checked')) return;
+    el.setAttribute('data-checked', '1');
+    function run(leaving) {
+      var v = String(el.value || '').trim();
+      showFieldError(el, v ? (test(v, leaving) || '') : '');
+    }
+    el.addEventListener('change', function () { run(false); });
+    el.addEventListener('blur', function () { run(true); });
+    el.addEventListener('input', function () { if (el.classList.contains('is-invalid')) run(false); });
+  };
+  // Removes every message in a form, e.g. when it is opened again.
+  FLO.clearChecks = function (root) {
+    if (!root) return;
+    root.querySelectorAll('.is-invalid').forEach(function (el) { showFieldError(el, ''); });
+  };
+  // Shared tests.
+  FLO.checks = {
+    // Age in whole years on today's date in the Maldives, or null if not a real date.
+    age: function (iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+      if (!m) return null;
+      var t = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10).split('-').map(Number);
+      var age = t[0] - Number(m[1]);
+      if (t[1] < Number(m[2]) || (t[1] === Number(m[2]) && t[2] < Number(m[3]))) age--;
+      return age;
+    },
+    // A year still being typed (0002, 0020, 0201) is not judged until the field is left.
+    yearDone: function (iso, leaving) { return leaving || Number(String(iso).slice(0, 4)) >= 1900; },
+    phone: function (v) {
+      if (/[<>"]/.test(v)) return 'Please do not use the characters < > or ".';
+      return v.replace(/\D/g, '').length < 7 ? 'Please enter a full phone number, at least 7 digits.' : '';
+    },
+    name: function (v) {
+      if (/[<>"]/.test(v)) return 'Please do not use the characters < > or ".';
+      return v.length < 2 ? 'Please enter the full name.' : '';
+    },
+    plain: function (v) { return /[<>"]/.test(v) ? 'Please do not use the characters < > or ".' : ''; },
+    email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Please enter a valid email address, like name@example.com.'; }
+  };
+
   FLO.esc = function (value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')

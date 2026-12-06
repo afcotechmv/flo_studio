@@ -130,6 +130,7 @@
   // Called when "+ Add Child" is clicked (id null) or "Edit" (a pending child).
   C.openForm = function (id) {
     editing = null;
+    FLO.clearChecks($('addChildModal'));
     $('childModalTitle').textContent = 'Add a Child';
     $('btnSubmitChild').textContent = 'Submit for Approval →';
     $('btnSubmitChild').disabled = false;
@@ -217,6 +218,25 @@
     toast(res.error ? message(res.error) : 'Removed.');
   }
 
+  // Messages under each field as soon as it is filled in (sample form too).
+  (function () {
+    var K = FLO.checks;
+    FLO.check($('childName'), K.name);
+    FLO.check($('childDob'), function (v, leaving) {
+      if (!K.yearDone(v, leaving)) return '';
+      var a = K.age(v);
+      if (a === null) return 'Please enter a real date.';
+      if (v > today()) return 'The date of birth can’t be in the future.';
+      if (a < 5) return 'Children must be at least 5 years old to enrol.';
+      if (a > 12) return 'Kids’ classes are for ages 5 to 12. Please contact the studio.';
+      return '';
+    });
+    FLO.check($('childContact'), K.phone);
+    FLO.check($('childAddress'), K.plain);
+    FLO.check($('childEmergencyName'), K.name);
+    FLO.check($('childEmergencyPhone'), K.phone);
+  })();
+
   /* ── Administrator ──────────────────────────────────── */
   function setBadges() {
     var n = C.role === 'admin' ? C.rows.filter(function (c) { return c.status === 'pending'; }).length : 0;
@@ -239,8 +259,8 @@
       (c.decline_reason ? '<p class="admin-queue-decline-reason">Reason: ' + esc(c.decline_reason) + '</p>' : '') + '</div>' +
       '<span class="queue-status-badge enr-status--' + esc(s) + '">' + esc(ADMIN_LABEL[s] || s) + '</span></div>' +
       (s === 'pending' ? '<div class="admin-queue-actions"><button type="button" class="btn-queue-approve" data-child-act="approved">✓ Approve</button>' +
-        '<div class="admin-queue-decline-wrap"><input type="text" maxlength="300" class="admin-panel-input admin-queue-decline-input" aria-label="Reason for declining" placeholder="Reason for declining (optional)">' +
-        '<button type="button" class="btn-queue-decline" data-child-act="declined">✕ Decline</button></div></div>' : '') +
+        '<div class="admin-queue-decline-wrap"><button type="button" class="btn-queue-decline" data-child-act="declined">✕ Decline</button>' +
+        '<input type="text" maxlength="300" class="admin-panel-input admin-queue-decline-input" aria-label="Reason for declining" placeholder="Reason for declining (optional)"></div></div>' : '') +
       (s === 'approved' ? '<div class="admin-queue-actions"><button type="button" class="btn-queue-decline" data-child-act="removed">Remove child</button></div>' : '') +
       '<p class="enr-msg enr-msg--err" role="alert"></p></div>';
   }

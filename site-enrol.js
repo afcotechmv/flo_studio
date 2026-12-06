@@ -325,8 +325,8 @@
         (r.decline_reason ? '<p class="admin-queue-decline-reason">Reason: ' + esc(r.decline_reason) + '</p>' : '') + '</div>' +
         badge(r.status) + '</div>' +
         (r.status === 'pending' ? '<div class="admin-queue-actions"><button type="button" class="btn-queue-approve" data-enr-act="approved">✓ Approve</button>' +
-          '<div class="admin-queue-decline-wrap"><input type="text" maxlength="300" class="admin-panel-input admin-queue-decline-input" aria-label="Reason for declining" placeholder="Reason for declining (optional)">' +
-          '<button type="button" class="btn-queue-decline" data-enr-act="declined">✕ Decline</button></div></div>' : '') +
+          '<div class="admin-queue-decline-wrap"><button type="button" class="btn-queue-decline" data-enr-act="declined">✕ Decline</button>' +
+          '<input type="text" maxlength="300" class="admin-panel-input admin-queue-decline-input" aria-label="Reason for declining" placeholder="Reason for declining (optional)"></div></div>' : '') +
         (r.status === 'approved' ? '<div class="admin-queue-actions"><button type="button" class="btn-queue-decline" data-enr-act="cancelled">Cancel sign-up</button></div>' : '') +
         '<p class="enr-msg enr-msg--err" role="alert"></p></div>';
     }).join('');

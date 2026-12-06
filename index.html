@@ -4309,7 +4309,20 @@
                 document.getElementById('instructorModalTagline').textContent = 'Add an instructor to the FLO Studio roster.';
                 document.getElementById('btnSubmitInstructor').textContent = 'Add Instructor →';
                 document.getElementById('instrModalAvatar').textContent = '?';
+                FLO.clearChecks(document.getElementById('instructorModal'));
             }
+
+            // Messages under each field as soon as it is filled in.
+            FLO.check(document.getElementById('instrFullName'), FLO.checks.name);
+            FLO.check(document.getElementById('instrPhone'), FLO.checks.phone);
+            FLO.check(document.getElementById('instrDob'), function(v, leaving) {
+                if (!FLO.checks.yearDone(v, leaving)) return '';
+                const a = FLO.checks.age(v);
+                if (a === null) return 'Please enter a real date.';
+                if (a < 0) return 'The date of birth can’t be in the future.';
+                if (a < 16 || a > 100) return 'Please check the date of birth: this makes her ' + a + '.';
+                return '';
+            });
 
             function openEditInstructorModal(instrId) {
                 const instr = getInstructor(instrId);
@@ -4324,6 +4337,7 @@
                 f.experience.value     = instr.experience      || '';
                 f.bio.value            = instr.bio             || '';
                 f.editingId.value      = instrId;
+                FLO.clearChecks(document.getElementById('instructorModal'));
                 updateInstrAvatar();
                 document.getElementById('instructorModalTitle').textContent = 'Edit Instructor';
                 document.getElementById('instructorModalTagline').textContent = 'Update ' + instr.name + '\'s profile.';
@@ -4454,8 +4468,8 @@
                             '<div class="admin-queue-actions">' +
                                 '<button class="btn-queue-approve" data-req-id="' + req.id + '">✓ Approve</button>' +
                                 '<div class="admin-queue-decline-wrap">' +
-                                    '<input type="text" class="admin-panel-input admin-queue-decline-input" id="enrDeclineReason-' + req.id + '" placeholder="Reason for declining (optional)" />' +
                                     '<button class="btn-queue-decline" data-req-id="' + req.id + '">✕ Decline</button>' +
+                                    '<input type="text" class="admin-panel-input admin-queue-decline-input" id="enrDeclineReason-' + req.id + '" placeholder="Reason for declining (optional)" />' +
                                 '</div>' +
                             '</div>' : '') +
                     '</div>';

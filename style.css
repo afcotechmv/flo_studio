@@ -6731,3 +6731,7 @@ body.flo-lb-open { overflow: hidden; }
 /* Stage 3: a track whose sessions are full cannot be chosen */
 .kids-session-item.is-full { opacity: .55; cursor: not-allowed; }
 .admin-panel-slot-row .studio-sched-check { margin: 0 .5rem; white-space: nowrap; }
+
+/* Field checks while typing */
+.field-error { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #b3431f; text-align: left; }
+input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b3431f !important; }
