@@ -85,8 +85,8 @@
         <div class="modal-overlay" id="addChildModal">
             <div class="modal-box modal-box--wide">
                 <button class="modal-close" id="addChildModalClose">✕</button>
-                <div class="modal-logo">Add a Child</div>
-                <p class="modal-tagline">Your child's enrolment will be reviewed by the studio.</p>
+                <div class="modal-logo" id="childModalTitle">Add a Child</div>
+                <p class="modal-tagline">Kids' classes are for girls aged 5&ndash;12. The studio reviews each child.</p>
 
                 <!-- AVATAR PICKER -->
                 <div class="avatar-picker-wrap">
@@ -105,7 +105,7 @@
                 <div class="child-form">
                     <div class="settings-field">
                         <label>Full Name</label>
-                        <input type="text" id="childName" placeholder="Child's full name" />
+                        <input type="text" id="childName" placeholder="Child's full name" maxlength="100" />
                     </div>
                     <div class="settings-field">
                         <label>Date of Birth</label>
@@ -123,11 +123,19 @@
                     </div>
                     <div class="settings-field">
                         <label>Contact Number</label>
-                        <input type="text" id="childContact" value="+960 777 0000" />
+                        <input type="tel" id="childContact" placeholder="Parent's phone number" maxlength="30" />
                     </div>
                     <div class="settings-field">
                         <label>Address</label>
-                        <input type="text" id="childAddress" placeholder="Home address" />
+                        <input type="text" id="childAddress" placeholder="Home address" maxlength="200" />
+                    </div>
+                    <div class="settings-field">
+                        <label>Emergency Contact Name</label>
+                        <input type="text" id="childEmergencyName" placeholder="Someone we can call if you can't be reached" maxlength="100" />
+                    </div>
+                    <div class="settings-field">
+                        <label>Emergency Contact Phone</label>
+                        <input type="tel" id="childEmergencyPhone" placeholder="Their phone number" maxlength="30" />
                     </div>
                 </div>
 
@@ -1266,7 +1274,7 @@
                             <!-- Child cards render here via JS -->
                             <div class="children-grid" id="childrenGrid">
 
-                                <p class="admin-empty-note sample-empty">No children added yet. Use &ldquo;+ Add Child&rdquo; to add a daughter aged 5&ndash;12; the studio approves each child.</p>
+                                <div class="sample-empty" id="clientRealChildren"></div>
 
                                 <!-- DUMMY: Approved child -->
                                 <div class="child-card child-card--approved sample-only">
@@ -1769,7 +1777,7 @@
                         <div class="portal-section">
                             <h3 class="portal-section-title">Children</h3>
 
-                            <p class="admin-empty-note sample-empty">No children on your account yet.</p>
+                            <div class="sample-empty" id="clientRealChildrenMem"></div>
 
                             <div class="child-membership-item sample-only">
                                 <div class="child-avatar child-avatar--sm" style="background:#e8f4f1;">🌸</div>
@@ -2496,6 +2504,10 @@
                             <span class="sidebar-icon">✎</span> Enrolment Requests
                             <span class="admin-badge" id="enrolReqBadge">2</span>
                         </button>
+                        <button class="admin-sidebar-link" data-aview="children">
+                            <span class="sidebar-icon">✿</span> Children
+                            <span class="admin-badge" id="childrenBadge" hidden>0</span>
+                        </button>
                         <button class="admin-sidebar-link" data-aview="sub-requests">
                             <span class="sidebar-icon">⇄</span> Sub Requests
                             <span class="admin-badge" id="adminSubReqBadge">1</span>
@@ -2652,6 +2664,24 @@
                         </div>
                     </section>
 
+                    <!-- ── VIEW: CHILDREN (built by site-children.js) ── -->
+                    <section class="portal-view" id="aview-children">
+                        <div class="portal-view-header">
+                            <h2>Children</h2>
+                            <p class="portal-view-sub">Approve the children clients add, before they can join kids' programs.</p>
+                        </div>
+                        <div class="admin-section-toolbar">
+                            <div class="admin-audience-tabs" id="childFilters">
+                                <button class="admin-enr-filter active" data-child-status="pending">Pending <span class="admin-badge" id="childPendingCount">0</span></button>
+                                <button class="admin-enr-filter" data-child-status="approved">Approved</button>
+                                <button class="admin-enr-filter" data-child-status="declined">Declined</button>
+                                <button class="admin-enr-filter" data-child-status="removed">Removed</button>
+                                <button class="admin-enr-filter" data-child-status="all">All</button>
+                            </div>
+                        </div>
+                        <div class="admin-queue-list" id="childList"></div>
+                    </section>
+
                     <!-- ── VIEW: SUB REQUESTS ── -->
                     <section class="portal-view" id="aview-sub-requests">
                         <div class="portal-view-header">
@@ -2759,6 +2789,7 @@
         <script src="site-accounts.js"></script>
         <script src="site-import.js"></script>
         <script src="site-enrol.js"></script>
+        <script src="site-children.js"></script>
         <script>
             // Client, instructor and admin sign-in are all real (Supabase Auth);
             // see site-config.js and site-accounts.js. No demo logins remain.
@@ -3153,6 +3184,7 @@
 
             // ── ADD CHILD MODAL ────────────────────────────
             document.getElementById('btnAddChild').addEventListener('click', function() {
+                if (window.FLO && FLO.children) FLO.children.openForm(null);   // a real account: empty form
                 document.getElementById('addChildModal').classList.add('modal-open');
             });
 
@@ -3181,7 +3213,14 @@
                 { name: 'Yoosuf', avatar: '⭐', avatarBg: '#fdf3ee', age: 5, gender: 'Male', status: 'pending' }
             ];
 
+            // Kids' classes are for girls only: say so as soon as Male is chosen.
+            document.getElementById('childGender').addEventListener('change', function() {
+                document.getElementById('childFormNote').textContent =
+                    this.value === 'Male' ? 'Sorry, kids’ classes are for girls only.' : '';
+            });
+
             document.getElementById('btnSubmitChild').addEventListener('click', function() {
+                if (window.FLO && FLO.children && FLO.children.submit()) return;   // a real account: saved by site-children.js
                 const name    = document.getElementById('childName').value.trim();
                 const dob     = document.getElementById('childDob').value;
                 const gender  = document.getElementById('childGender').value;
@@ -3191,6 +3230,7 @@
                 if (!name)   { note.textContent = 'Please enter the child\'s name.'; return; }
                 if (!dob)    { note.textContent = 'Please enter the date of birth.'; return; }
                 if (!gender) { note.textContent = 'Please select a gender.'; return; }
+                if (gender === 'Male') { note.textContent = 'Sorry, kids’ classes are for girls only.'; return; }
 
                 // Age check
                 const birthDate = new Date(dob);
@@ -4454,9 +4494,9 @@
             }
 
             // Filter tabs
-            document.querySelectorAll('.admin-enr-filter').forEach(function(btn) {
+            document.querySelectorAll('.admin-enr-filter[data-enr-status]').forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    document.querySelectorAll('.admin-enr-filter').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.admin-enr-filter[data-enr-status]').forEach(b => b.classList.remove('active'));
                     this.classList.add('active');
                     enrFilterStatus = this.getAttribute('data-enr-status');
                     buildEnrolmentRequestList();

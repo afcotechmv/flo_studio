@@ -6302,6 +6302,17 @@ html.resuming::before {
 #enrolMonth[hidden] { display: none; }
 .enrol-status-banner #enrolMonth { width: auto; }
 
+/* Saved child profiles */
+.real-account:not(.sample-on) #clientRealChildren { display: flex; flex-direction: column; gap: 12px; }
+.child-card { flex-wrap: wrap; }
+.child-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.child-status--declined, .child-status--removed { background: #fbe6df; color: #9a3412; }
+.child-card--declined, .child-card--removed { background: #f6f6f3; }
+.child-card--declined .child-name, .child-card--removed .child-name { color: var(--text-mid); text-decoration: line-through; }
+.child-card--pending { opacity: 1; }
+.child-card--pending .child-avatar { opacity: 0.7; }
+.enr-status--removed { background: #fbe6df; color: #9a3412; }
+#childList .child-avatar { margin-right: 4px; }
 /* CSV import */
 .imp-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .imp-note { font-size: 13px; color: var(--text-mid); }
