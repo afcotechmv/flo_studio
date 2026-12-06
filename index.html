@@ -1313,6 +1313,7 @@
                         <!-- MY CLASSES SUB-TABS -->
                         <!-- Sara's tab is always shown. Child tabs added by JS when approved. -->
                         <div class="sample-empty" id="clientRealMine"></div>
+                        <div class="sample-empty" id="clientRealKids"></div>
 
                         <div class="my-classes-tabs sample-only" id="myClassesTabs">
                             <button class="my-classes-tab active" data-classes-tab="sara">Sara</button>
@@ -1663,7 +1664,7 @@
                                 <!-- CHILD SELECTOR -->
                                 <div class="kids-child-selector">
                                     <p class="kids-selector-label">Enrolling for:</p>
-                                    <p class="kids-sessions-note sample-empty">No children are on your account yet. Add a child from the Dashboard first; the studio approves each child before she can be enrolled.</p>
+                                    <div class="sample-empty" id="kidsRealChildren"></div>
                                     <div class="kids-child-options" id="kidsChildOptions">
                                         <!-- Approved children injected by JS -->
                                         <button class="kids-child-btn active sample-only" data-child="Amira">
@@ -1693,6 +1694,7 @@
                                 <button class="btn-enrol btn-kids-confirm" id="btnKidsConfirm" disabled>
                                     Confirm &amp; Enrol →
                                 </button>
+                                <p class="enr-msg" id="kidsMsg" role="status"></p>
                                 <p class="enrol-note">You will be contacted to arrange payment.</p>
                             </div>
 
@@ -2790,6 +2792,7 @@
         <script src="site-import.js"></script>
         <script src="site-enrol.js"></script>
         <script src="site-children.js"></script>
+        <script src="site-programs.js"></script>
         <script>
             // Client, instructor and admin sign-in are all real (Supabase Auth);
             // see site-config.js and site-accounts.js. No demo logins remain.
@@ -3393,6 +3396,7 @@
                         checkKidsSelection();
                     });
                 });
+                if (window.FLO && FLO.programs) FLO.programs.decorate(container, programId);   // places left
             }
 
             function chooseKidsProgram(programId) {
@@ -3417,6 +3421,7 @@
                 document.getElementById('kidsStep1').classList.add('hidden');
                 document.getElementById('kidsStep2').classList.remove('hidden');
                 document.getElementById('btnKidsConfirm').disabled = true;
+                if (window.FLO && FLO.programs) FLO.programs.chose();   // the child picker for this program
             }
 
             function refreshKidsEnrol() {
@@ -3448,11 +3453,12 @@
             // Enable confirm button once a day-option is chosen
             function checkKidsSelection() {
                 const btn = document.getElementById('btnKidsConfirm');
-                btn.disabled = !selectedDayOptionGroup;
+                btn.disabled = !selectedDayOptionGroup || (window.FLO && FLO.programs ? !FLO.programs.ready() : false);
             }
 
             // Kids confirm button → payment modal
             document.getElementById('btnKidsConfirm').addEventListener('click', function() {
+                if (window.FLO && FLO.programs && FLO.programs.submit()) return;   // a real request was sent
                 const childName = document.querySelector('.kids-child-btn.active')?.textContent.trim() || 'your child';
                 const program    = getProgram(selectedKidsPackage);
                 const price      = program ? program.priceRf : 0;
@@ -3786,7 +3792,7 @@
                     (typeof instructors !== 'undefined') ? instructors.filter(i => i.status !== 'inactive').length : '–';
 
                 const pendingEnrolment = (typeof pendingEnrolments !== 'undefined'
-                    ? pendingEnrolments.filter(r => r.status === 'pending').length : 0) + FLO.enrol.pendingCount();
+                    ? pendingEnrolments.filter(r => r.status === 'pending').length : 0) + FLO.enrol.pendingCount() + FLO.programs.pendingCount();
                 const pendingSubs = typeof pendingSubRequests !== 'undefined'
                     ? pendingSubRequests.filter(r => r.status === 'pending').length : 0;
                 document.getElementById('adminStatPending').textContent = pendingEnrolment + pendingSubs;
@@ -4414,7 +4420,7 @@
             let enrFilterStatus = 'pending';
 
             function countPendingEnrolments() {
-                return pendingEnrolments.filter(r => r.status === 'pending').length + FLO.enrol.pendingCount();
+                return pendingEnrolments.filter(r => r.status === 'pending').length + FLO.enrol.pendingCount() + FLO.programs.pendingCount();
             }
 
             function updateEnrBadges() {
@@ -4434,7 +4440,7 @@
                 });
 
                 // Real requests first (site-enrol.js), then the samples.
-                let html = FLO.enrol.adminHTML(enrFilterStatus);
+                let html = FLO.enrol.adminHTML(enrFilterStatus) + FLO.programs.adminHTML(enrFilterStatus);
 
                 if (filtered.length === 0 && !html) {
                     container.innerHTML = '<p class="admin-empty-note">No ' + (enrFilterStatus === 'all' ? '' : enrFilterStatus + ' ') + 'enrolment requests.</p>';

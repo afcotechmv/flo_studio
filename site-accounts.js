@@ -209,7 +209,7 @@
       ? 'You are previewing example information. It is not your own data.'
       : portal.id === 'instructorPortal'
       ? 'Attendance and sub requests are not connected yet.'
-      : 'Your class sign-ups and children are real. Kids’ programs, payments and attendance are not connected yet.';
+      : 'Your class sign-ups, children and kids’ programs are real. Payments and attendance are not connected yet.';
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'account-banner-btn';
@@ -297,11 +297,12 @@
           return '<div class="instr-slot-row instr-slot-row--real"><span class="instr-slot-day">' + esc(s.day) + '</span>' +
             '<span class="instr-slot-time">' + esc(time(s)) + '</span>' +
             '<span class="instr-slot-enrolled">' + join([s.trackLabel, assisting(s)]) + '</span></div>' +
-            (s.programId ? '' : '<div class="enr-roster" data-roster="' + esc(s.id) + '">Loading students…</div>');
+            '<div class="enr-roster" ' + (s.programId ? 'data-proster' : 'data-roster') + '="' + esc(s.id) + '">Loading students…</div>';
         }).join('') + '</div>' +
         '<div class="instr-class-meta">' + join([g.cls.durationMin && g.cls.durationMin + ' min', g.cls.room]) + '</div></div>';
     }).join('') + '</div>';
     FLO.enrol.fillRoster();
+    if (FLO.programs) FLO.programs.fillRoster();
   }
 
   FLO.afterLogin = function (role) {
@@ -310,6 +311,7 @@
       if (FLO.adminAccounts) FLO.adminAccounts.start();
       FLO.enrol.start('admin');
       if (FLO.children) FLO.children.start('admin');
+      if (FLO.programs) FLO.programs.start('admin');
       return;
     }
     var a = FLO.account;
@@ -339,6 +341,7 @@
     startWatching();
     FLO.enrol.start(a.role);
     if (FLO.children) FLO.children.start(a.role);
+    if (FLO.programs) FLO.programs.start(a.role);
   };
 
   // A pending client may look but not act: stop the buttons that start an

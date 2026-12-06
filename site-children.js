@@ -91,10 +91,19 @@
       '<div class="child-card-info"><p class="child-name">' + esc(c.full_name) + '</p>' +
       '<p class="child-meta">Age ' + ageOf(c.date_of_birth) + ' · Born ' + esc(fmtDate(c.date_of_birth)) + '</p>' +
       '<span class="child-status child-status--' + esc(s) + '">' + esc(CLIENT_LABEL[s] || s) + '</span>' +
+      (s === 'approved' ? programLines(c.id, false) : '') +
       (c.decline_reason ? '<p class="child-meta">Reason: ' + esc(c.decline_reason) + '</p>' : '') +
       (s === 'removed' && !c.decline_reason ? '<p class="child-meta">Removed by the studio. Please contact the studio with any questions.</p>' : '') +
       '</div>' + (actions ? '<div class="child-card-actions">' + actions + '</div>' : '') + '</div>';
   }
+
+  // The programs a child is in (from site-programs.js), one line each.
+  function programLines(id, withPrice) {
+    var lines = FLO.programs && FLO.programs.linesFor ? FLO.programs.linesFor(id, withPrice) : [];
+    return lines.map(function (l) { return '<p class="child-meta child-program-line">' + l + '</p>'; }).join('');
+  }
+
+  C.redraw = function () { if (C.role === 'client' && C.loaded) drawClient(); };
 
   function drawClient() {
     var box = $('clientRealChildren'), mem = $('clientRealChildrenMem');
@@ -111,10 +120,11 @@
       return '<div class="child-membership-item">' + avatar(c, true) +
         '<div class="child-membership-info"><p class="child-membership-name">' + esc(c.full_name) + '</p>' +
         (c.status === 'approved'
-          ? '<p class="child-membership-status">Approved · Kids’ program sign-ups are coming soon</p>'
+          ? (programLines(c.id, true) || '<p class="child-membership-status">Approved · Not in a program yet. Choose one in Enrolment → Kids Classes.</p>')
           : '<p class="child-membership-status pending-text">Awaiting admin approval</p>') +
         '</div></div>';
     }).join('') : '<p class="admin-empty-note">No children on your account yet.</p>';
+    if (FLO.programs && FLO.programs.childrenChanged) FLO.programs.childrenChanged();
   }
 
   /* ── Client: the Add / Edit form ────────────────────── */
