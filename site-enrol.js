@@ -61,6 +61,9 @@
     try { return await FLO.sb.rpc(name, args); } catch (err) { return { error: err }; }
   }
 
+  // Paid / Payment due, from site-payments.js.
+  function payTag(r) { return FLO.payments && FLO.payments.tag ? FLO.payments.tag('class', r) : ''; }
+
   function badge(status) {
     return '<span class="queue-status-badge enr-status--' + esc(status) + '">' + esc(LABEL[status] || status) + '</span>';
   }
@@ -124,7 +127,7 @@
       (p.gone && (r.status === 'pending' || r.status === 'approved')
         ? '<p class="booking-meta">This time is no longer on the timetable. Please contact the studio.</p>' : '') +
       (r.decline_reason ? '<p class="booking-meta">Reason: ' + esc(r.decline_reason) + '</p>' : '') + '</div>' +
-      '<span class="enr-row-end">' + badge(r.status) +
+      '<span class="enr-row-end">' + payTag(r) + badge(r.status) +
       (withActions && r.status === 'pending' ? '<button type="button" class="wsite-small" data-enr-withdraw="' + esc(r.id) + '">Withdraw</button>' : '') +
       '</span></div>';
   }
@@ -213,7 +216,7 @@
           if (r.price_mvr == null) unknown = true; else total += r.price_mvr;
           return '<div class="membership-detail-row"><span class="enrol-breakdown-name">' + esc(p.name) +
             ' <span class="enrol-breakdown-days">· ' + esc(when(p)) + '</span></span><span>' +
-            (r.price_mvr == null ? 'To be confirmed' : esc(money(r.price_mvr))) + '</span></div>';
+            (r.price_mvr == null ? 'To be confirmed' : esc(money(r.price_mvr))) + ' ' + payTag(r) + '</span></div>';
         }).join('') +
         '<div class="membership-detail-row membership-total-row"><span>Monthly total' + (unknown ? ' so far' : '') + '</span>' +
         '<span class="membership-total-value">' + esc(money(total)) + '</span></div></div></div></div>';
@@ -305,6 +308,13 @@
     buildAdminDashboardStats();
   }
 
+  // Called by site-payments.js when payments change.
+  E.redraw = function () {
+    if (isClient() && E.loaded) drawClient();
+    if (E.role === 'admin' && !busy && typeof buildEnrolmentRequestList === 'function' &&
+        !Array.prototype.some.call(document.querySelectorAll('.admin-queue-decline-input'), function (i) { return i.value; })) buildEnrolmentRequestList();
+  };
+
   E.pendingCount = function () {
     return E.role === 'admin' ? E.rows.filter(function (r) { return r.status === 'pending'; }).length : 0;
   };
@@ -323,7 +333,7 @@
         '<p class="admin-queue-date">Submitted ' + esc(fmtDate(r.requested_at, { day: 'numeric', month: 'short', year: 'numeric' })) + '</p>' +
         (p.gone ? '<p class="admin-queue-decline-reason">This time is no longer on the timetable.</p>' : '') +
         (r.decline_reason ? '<p class="admin-queue-decline-reason">Reason: ' + esc(r.decline_reason) + '</p>' : '') + '</div>' +
-        badge(r.status) + '</div>' +
+        '<span class="enr-row-end">' + payTag(r) + badge(r.status) + '</span></div>' +
         (r.status === 'pending' ? '<div class="admin-queue-actions"><button type="button" class="btn-queue-approve" data-enr-act="approved">✓ Approve</button>' +
           '<div class="admin-queue-decline-wrap"><button type="button" class="btn-queue-decline" data-enr-act="declined">✕ Decline</button>' +
           '<input type="text" maxlength="300" class="admin-panel-input admin-queue-decline-input" aria-label="Reason for declining" placeholder="Reason for declining (optional)"></div></div>' : '') +

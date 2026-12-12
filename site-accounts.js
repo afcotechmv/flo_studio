@@ -209,7 +209,7 @@
       ? 'You are previewing example information. It is not your own data.'
       : portal.id === 'instructorPortal'
       ? 'Attendance and sub requests are not connected yet.'
-      : 'Your class sign-ups, children and kids’ programs are real. Payments and attendance are not connected yet.';
+      : 'Your class sign-ups, children, kids’ programs and payments are real. Attendance is not connected yet.';
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'account-banner-btn';
@@ -312,6 +312,7 @@
       FLO.enrol.start('admin');
       if (FLO.children) FLO.children.start('admin');
       if (FLO.programs) FLO.programs.start('admin');
+      if (FLO.payments) FLO.payments.start('admin');
       return;
     }
     var a = FLO.account;
@@ -342,6 +343,7 @@
     FLO.enrol.start(a.role);
     if (FLO.children) FLO.children.start(a.role);
     if (FLO.programs) FLO.programs.start(a.role);
+    if (FLO.payments) FLO.payments.start(a.role);
   };
 
   // A pending client may look but not act: stop the buttons that start an

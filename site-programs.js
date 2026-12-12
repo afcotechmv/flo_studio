@@ -40,6 +40,9 @@
     try { return await FLO.sb.rpc(name, args); } catch (err) { return { error: err }; }
   }
   function toast(text) { if (FLO.toast) FLO.toast(text); }
+  // Paid until ... / Payment due, from site-payments.js.
+  function payTag(r) { return FLO.payments && FLO.payments.tag ? FLO.payments.tag('program', r) : ''; }
+
   function badge(status) {
     return '<span class="queue-status-badge enr-status--' + esc(status) + '">' + esc(LABEL[status] || status) + '</span>';
   }
@@ -212,7 +215,7 @@
       '<p class="booking-meta">' + esc(trackText(r)) + '</p>' +
       '<p class="booking-meta">' + esc(money(r.price_mvr, r.billing_period)) + ' · Ongoing until cancelled</p>' +
       (r.decline_reason ? '<p class="booking-meta">Reason: ' + esc(r.decline_reason) + '</p>' : '') + '</div>' +
-      '<span class="enr-row-end">' + badge(r.status) +
+      '<span class="enr-row-end">' + payTag(r) + badge(r.status) +
       (r.status === 'pending' ? '<button type="button" class="wsite-small" data-penr-withdraw="' + esc(r.id) + '">Withdraw</button>' : '') +
       '</span></div>';
   }
@@ -238,11 +241,18 @@
     return P.rows.filter(function (r) { return r.child_id === childId && live(r); }).sort(byStatus).map(function (r) {
       return esc(r.program_name) + ' · ' + esc(trackText(r)) + ' · ' +
         (r.status === 'approved' ? 'Enrolled' : 'Waiting for approval') +
-        (withPrice && r.status === 'approved' ? ' · ' + esc(money(r.price_mvr, r.billing_period)) : '');
+        (withPrice && r.status === 'approved' ? ' · ' + esc(money(r.price_mvr, r.billing_period)) : '') +
+        (FLO.payments && FLO.payments.text && FLO.payments.text('program', r) ? ' · ' + esc(FLO.payments.text('program', r)) : '');
     });
   };
 
   /* ── Administrator: Enrolment Requests ──────────────── */
+  // Called by site-payments.js when payments change.
+  P.redraw = function () {
+    if (isClient() && P.loaded) drawClient();
+    if (P.role === 'admin' && !busy && !typing()) adminChanged(true);
+  };
+
   P.pendingCount = function () {
     return P.role === 'admin' ? P.rows.filter(function (r) { return r.status === 'pending'; }).length : 0;
   };
@@ -273,7 +283,7 @@
         '<p class="admin-queue-date">Parent: ' + esc(contact || 'Unknown') + '</p>' +
         '<p class="admin-queue-date">' + esc(money(r.price_mvr, r.billing_period)) + ' · Submitted ' + esc(fmtDate(r.requested_at)) + '</p>' +
         (r.decline_reason ? '<p class="admin-queue-decline-reason">Reason: ' + esc(r.decline_reason) + '</p>' : '') + '</div>' +
-        badge(r.status) + '</div>' +
+        '<span class="enr-row-end">' + payTag(r) + badge(r.status) + '</span></div>' +
         (r.status === 'pending' ? '<div class="admin-queue-actions"><button type="button" class="btn-queue-approve" data-penr-act="approved">✓ Approve</button>' +
           '<div class="admin-queue-decline-wrap"><button type="button" class="btn-queue-decline" data-penr-act="declined">✕ Decline</button>' +
           '<input type="text" maxlength="300" class="admin-panel-input admin-queue-decline-input" aria-label="Reason for declining" placeholder="Reason for declining (optional)"></div></div>' : '') +

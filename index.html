@@ -1812,6 +1812,9 @@
                             </div>
                         </div>
 
+                        <!-- PAYMENTS (built by site-payments.js) -->
+                        <div class="sample-empty" id="clientRealPayments"></div>
+
                     </section>
 
                     <!-- ── VIEW: SETTINGS ── -->
@@ -2510,6 +2513,9 @@
                             <span class="sidebar-icon">✿</span> Children
                             <span class="admin-badge" id="childrenBadge" hidden>0</span>
                         </button>
+                        <button class="admin-sidebar-link" data-aview="payments">
+                            <span class="sidebar-icon">◐</span> Payments
+                        </button>
                         <button class="admin-sidebar-link" data-aview="sub-requests">
                             <span class="sidebar-icon">⇄</span> Sub Requests
                             <span class="admin-badge" id="adminSubReqBadge">1</span>
@@ -2684,6 +2690,28 @@
                         <div class="admin-queue-list" id="childList"></div>
                     </section>
 
+                    <!-- ── VIEW: PAYMENTS (built by site-payments.js) ── -->
+                    <section class="portal-view" id="aview-payments">
+                        <div class="portal-view-header">
+                            <h2>Payments</h2>
+                            <p class="portal-view-sub">Record payments made at the studio or by transfer, so clients can see what is paid.</p>
+                        </div>
+                        <div class="portal-section">
+                            <h3 class="portal-section-title">Record a payment</h3>
+                            <div class="wsite-form pay-form" id="payForm"><p class="admin-empty-note">Loading…</p></div>
+                        </div>
+                        <div class="portal-section">
+                            <h3 class="portal-section-title">Not yet paid <span class="admin-badge" id="payOwingCount">0</span></h3>
+                            <p class="wsite-hint">Approved sign-ups up to next month that have no payment, and kids’ programs not paid up to today.</p>
+                            <div class="pay-list" id="payOwing"></div>
+                        </div>
+                        <div class="portal-section">
+                            <h3 class="portal-section-title">Payment history</h3>
+                            <input type="search" id="paySearch" class="admin-panel-input pay-search" placeholder="Search by name, email, class or note" aria-label="Search payments">
+                            <div class="pay-list" id="payHistory"></div>
+                        </div>
+                    </section>
+
                     <!-- ── VIEW: SUB REQUESTS ── -->
                     <section class="portal-view" id="aview-sub-requests">
                         <div class="portal-view-header">
@@ -2793,6 +2821,7 @@
         <script src="site-enrol.js"></script>
         <script src="site-children.js"></script>
         <script src="site-programs.js"></script>
+        <script src="site-payments.js"></script>
         <script>
             // Client, instructor and admin sign-in are all real (Supabase Auth);
             // see site-config.js and site-accounts.js. No demo logins remain.
