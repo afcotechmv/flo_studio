@@ -6769,3 +6769,16 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b3431f
     .pay-row { flex-direction: column; }
     .pay-fields.wsite-two { grid-template-columns: minmax(0, 1fr); }
 }
+/* Attendance */
+.status--missed { background: var(--tangerine-light); color: #9a4a1c; }
+.att-date { max-width: 320px; margin-bottom: 8px; }
+.att-day-title { margin: 8px 0 14px; font-size: 15px; color: var(--text-mid); }
+.att-panel { margin-bottom: 22px; }
+.att-panel .attend-save-wrap { flex-wrap: wrap; }
+.att-panel .btn-attend-save:disabled { opacity: .45; cursor: default; }
+.att-panel .btn-attend-save:disabled:hover { background: var(--text-dark); }
+.attend-saved-note.att-note--err { color: #b3431f; }
+.att-progress + .att-progress { margin-top: 14px; }
+#clientRealAttendMem .portal-section { max-width: 460px; }
+#clientRealAttendMem .enrol-note { text-align: left; }
+.att-panel [data-att-actions][hidden] { display: none; }

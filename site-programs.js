@@ -232,6 +232,7 @@
       }
     }
     if (FLO.children && FLO.children.redraw) FLO.children.redraw();   // child cards list their programs
+    if (FLO.attendance && FLO.attendance.redraw) FLO.attendance.redraw();   // attendance counts use these programs
     drawChildPicker();
     if (typeof checkKidsSelection === 'function') checkKidsSelection();
   }

@@ -221,6 +221,7 @@
         '<div class="membership-detail-row membership-total-row"><span>Monthly total' + (unknown ? ' so far' : '') + '</span>' +
         '<span class="membership-total-value">' + esc(money(total)) + '</span></div></div></div></div>';
     }).join('') || notice('You have no approved classes for this month or next month. Choose your classes in the Enrolment tab.');
+    if (FLO.attendance && FLO.attendance.redraw) FLO.attendance.redraw();   // attendance counts use these sign-ups
   }
 
   function drawMonth() {

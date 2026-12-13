@@ -1314,6 +1314,7 @@
                         <!-- Sara's tab is always shown. Child tabs added by JS when approved. -->
                         <div class="sample-empty" id="clientRealMine"></div>
                         <div class="sample-empty" id="clientRealKids"></div>
+                        <div class="sample-empty" id="clientRealAttendance"></div>
 
                         <div class="my-classes-tabs sample-only" id="myClassesTabs">
                             <button class="my-classes-tab active" data-classes-tab="sara">Sara</button>
@@ -1733,6 +1734,7 @@
                         </div>
 
                         <div class="sample-empty" id="clientRealMembership"></div>
+                        <div class="sample-empty" id="clientRealAttendMem"></div>
 
                         <!-- CURRENT MONTH ENROLMENT -->
                         <div class="portal-section sample-only">
@@ -2161,7 +2163,7 @@
                             <p class="portal-view-sub">Mark who showed up for each class.</p>
                         </div>
 
-                        <p class="admin-empty-note sample-empty">Attendance is not connected yet. Your student lists will appear here once it is ready.</p>
+                        <div class="sample-empty" id="instrRealAttend"></div>
                         <div class="sample-only">
                         <!-- Class selector -->
                         <div class="portal-section">
@@ -2516,6 +2518,9 @@
                         <button class="admin-sidebar-link" data-aview="payments">
                             <span class="sidebar-icon">◐</span> Payments
                         </button>
+                        <button class="admin-sidebar-link" data-aview="attendance">
+                            <span class="sidebar-icon">✓</span> Attendance
+                        </button>
                         <button class="admin-sidebar-link" data-aview="sub-requests">
                             <span class="sidebar-icon">⇄</span> Sub Requests
                             <span class="admin-badge" id="adminSubReqBadge">1</span>
@@ -2712,6 +2717,15 @@
                         </div>
                     </section>
 
+                    <!-- ── VIEW: ATTENDANCE (built by site-attendance.js) ── -->
+                    <section class="portal-view" id="aview-attendance">
+                        <div class="portal-view-header">
+                            <h2>Attendance</h2>
+                            <p class="portal-view-sub">Mark or correct attendance for any class on a past date.</p>
+                        </div>
+                        <div class="portal-section" id="adminAttend"></div>
+                    </section>
+
                     <!-- ── VIEW: SUB REQUESTS ── -->
                     <section class="portal-view" id="aview-sub-requests">
                         <div class="portal-view-header">
@@ -2822,6 +2836,7 @@
         <script src="site-children.js"></script>
         <script src="site-programs.js"></script>
         <script src="site-payments.js"></script>
+        <script src="site-attendance.js"></script>
         <script>
             // Client, instructor and admin sign-in are all real (Supabase Auth);
             // see site-config.js and site-accounts.js. No demo logins remain.
