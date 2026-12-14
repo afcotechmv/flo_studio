@@ -161,7 +161,9 @@
       findInstr = lookup('instructors', 'instructor'), findRoom = lookup('rooms', 'room'),
       findTrack = lookup('tracks', 'track');
   function trackLabel(v, W) {
-    var t = W.tracks.filter(function (x) { return low(x.label) === low(v); })[0];
+    // Labels are saved without spaces ("Sat set" becomes "satset"), so compare them that way.
+    var key = low(v).replace(/\s+/g, '');
+    var t = W.tracks.filter(function (x) { return low(x.label).replace(/\s+/g, '') === key; })[0];
     return (t || findTrack(v, W)).label;
   }
   function refName(listName, id) {
