@@ -6240,6 +6240,8 @@ html.resuming::before {
 .login-link:hover { color: var(--teal-dark); }
 .login-hint--ok { color: var(--teal-dark); }
 .register-panel[hidden], #loginPanel[hidden] { display: none; }
+.login-switch + .login-switch { margin-top: 8px; }
+.login-note { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--text-mid); }
 .register-role { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; text-align: left; font-size: 14px; color: var(--text-mid); }
 .register-role-label { flex: 0 0 100%; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-light); }
 .login-fields .register-role input { width: auto; margin-right: 6px; padding: 0; }
@@ -6270,6 +6272,13 @@ html.resuming::before {
 .account-banner-btn:hover { background: rgba(0, 0, 0, 0.05); }
 
 /* A real account hides the sample client's personal content and shows an empty state instead. */
+/* The live website (LIVE in site-config.js): no demo label, no unfinished screens */
+.flo-live .demo-bar,
+.flo-live .btn-waitlist,
+.flo-live [data-iview="sub-requests"],
+.flo-live [data-aview="sub-requests"],
+.flo-live #accountSampleBanner { display: none !important; }
+
 .sample-empty { display: none; }
 .real-account:not(.sample-on) .sample-empty { display: block; }
 .real-account:not(.sample-on) .sample-only { display: none !important; }

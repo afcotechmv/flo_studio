@@ -43,9 +43,12 @@
   function monthKey() { return today().slice(0, 8) + '01'; }
   function monthName(key) { return fmtDate(key, { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
   // How many times a weekday comes up in the month that `key` starts.
-  function timesInMonth(day, key) {
+  // from: optional first day counted (YYYY-MM-DD), e.g. the day a child joined.
+  function timesInMonth(day, key, from) {
     var p = key.split('-').map(Number), n = 0;
-    for (var d = 1; d <= 31; d++) {
+    var first = from && from.slice(0, 7) === key.slice(0, 7) ? Number(from.slice(8, 10)) : 1;
+    if (from && from.slice(0, 7) > key.slice(0, 7)) return 0;
+    for (var d = first; d <= 31; d++) {
       var x = new Date(Date.UTC(p[0], p[1] - 1, d));
       if (x.getUTCMonth() !== p[1] - 1) break;
       if (WEEK[x.getUTCDay()] === day) n++;
@@ -98,15 +101,17 @@
       return { r: r, total: timesInMonth(slot ? slot.day : r.day, key) };
     });
   }
-  // Kids' programs approved now, and how many sessions each has this month.
+  // Kids' programs approved now, and how many sessions each has this month,
+  // counted from the day the place was approved.
   function kidsMonth(key) {
     var rows = (FLO.programs && FLO.programs.rows) || [];
     return rows.filter(function (r) { return r.status === 'approved'; }).map(function (r) {
       var total = 0;
+      var from = r.decided_at ? new Date(new Date(r.decided_at).getTime() + 5 * 3600000).toISOString().slice(0, 10) : '';
       (typeof programSlots !== 'undefined' ? programSlots : []).forEach(function (s) {
         // Same track key as the timetable uses (site-studio.js trackKey).
         var k = s.trackLabel || s.dayOptionGroup || s.id;
-        if (s.programId === r.program_id && k === r.track_key && s.active !== false) total += timesInMonth(s.day, key);
+        if (s.programId === r.program_id && k === r.track_key && s.active !== false) total += timesInMonth(s.day, key, from);
       });
       return { r: r, total: total };
     });

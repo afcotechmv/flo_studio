@@ -21,6 +21,30 @@
 
   var FLO = (window.FLO = window.FLO || {});
 
+  /* ── Live or test copy ──────────────────────────────────
+     LIVE = true on the studio's real website: the Demo label, sample
+     requests, "preview example information" and unfinished screens
+     (waitlists, sub requests) are hidden.
+     LIVE = false on the test copy, which keeps them for trying things out.
+     With the Supabase address above, this is the only line that differs. */
+  var LIVE = false;
+  FLO.LIVE = LIVE;
+  if (LIVE) {
+    document.documentElement.classList.add('flo-live');
+    if (typeof pendingEnrolments !== 'undefined') pendingEnrolments.length = 0;
+    if (typeof pendingSubRequests !== 'undefined') pendingSubRequests.length = 0;
+  }
+
+  /* ── Arriving from a "reset your password" email ───────
+     Read the address before the Supabase client clears it.
+     recovering: the link is good, so ask for a new password.
+     recoveryError: the link has expired or was already used. */
+  (function () {
+    var h = String(window.location.hash || '') + '&' + String(window.location.search || '');
+    FLO.recovering = /(^|[#&?])type=recovery(&|$)/.test(h);
+    FLO.recoveryError = /(^|[#&?])error_code=/.test(h) || /(^|[#&?])error=access_denied/.test(h);
+  })();
+
   /* ── Client ─────────────────────────────────────────── */
   FLO.sb = null;
   try {
@@ -230,7 +254,7 @@
   FLO.resumeRole = async function () {
     var role = '';
     try { role = window.localStorage.getItem(ROLE_KEY) || ''; } catch (e) { /* ignore */ }
-    if (!FLO.sb || !role) return '';
+    if (!FLO.sb || !role || FLO.recovering) return '';
     try {
       var s = await FLO.sb.auth.getSession();
       var user = s.data && s.data.session && s.data.session.user;

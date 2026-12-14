@@ -57,7 +57,29 @@
                     </div>
 
                     <p class="login-hint" id="loginHint"></p>
+                    <p class="login-switch"><button type="button" class="login-link" id="showForgot">Forgot password?</button></p>
                     <p class="login-switch">New to FLO? <button type="button" class="login-link" id="showRegister">Create an account</button></p>
+                </div>
+
+                <!-- Forgot password: ask for a reset link by email -->
+                <div class="register-panel" id="forgotPanel" hidden>
+                    <p class="login-note">Enter the email address you signed up with. We will email you a link to choose a new password.</p>
+                    <div class="login-fields">
+                        <input type="email" placeholder="Email address" id="forgotEmail" autocomplete="email" />
+                        <button class="btn btn-login-submit" id="forgotSubmit">Send reset link →</button>
+                    </div>
+                    <p class="login-hint" id="forgotHint"></p>
+                    <p class="login-switch"><button type="button" class="login-link" id="forgotBack">Back to sign in</button></p>
+                </div>
+
+                <!-- Reached from the emailed link: choose a new password -->
+                <div class="register-panel" id="newPasswordPanel" hidden>
+                    <div class="login-fields">
+                        <input type="password" placeholder="New password (at least 8 characters)" id="newPassword" autocomplete="new-password" />
+                        <input type="password" placeholder="Type the new password again" id="newPassword2" autocomplete="new-password" />
+                        <button class="btn btn-login-submit" id="newPasswordSubmit">Save new password →</button>
+                    </div>
+                    <p class="login-hint" id="newPasswordHint"></p>
                 </div>
 
                 <div class="register-panel" id="registerPanel" hidden>

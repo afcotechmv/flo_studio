@@ -197,6 +197,7 @@
   // classes, children and figures are hidden until someone asks to preview
   // them (so the studio can still try out the screens).
   function sampleBanner(portal, on) {
+    if (FLO.LIVE) return;   // the live website has no example information
     var el = $('accountSampleBanner');
     if (!el) {
       addBanner(portal, 'accountSampleBanner', '', 'account-banner--sample');
@@ -388,24 +389,191 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshAccount(); });
   }
 
-  /* ── Login window: sign in / create account ─────────── */
-  function showRegister(on) {
-    var reg = $('registerPanel'), login = $('loginPanel');
-    if (!reg || !login) return;
-    reg.hidden = !on;
-    login.hidden = on;
-    FLO.clearChecks(reg);
-    $('loginTagline').textContent = on ? 'Create your account.' : 'Welcome back.';
-    $('registerHint').textContent = '';
-    $('registerHint').classList.remove('login-hint--ok');
-    $('loginHint').textContent = '';
+  /* ── Login window: sign in / create account / passwords ─ */
+  var PANELS = {
+    login:       { id: 'loginPanel',       hint: 'loginHint',       tagline: 'Welcome back.' },
+    register:    { id: 'registerPanel',    hint: 'registerHint',    tagline: 'Create your account.' },
+    forgot:      { id: 'forgotPanel',      hint: 'forgotHint',      tagline: 'Reset your password.' },
+    newPassword: { id: 'newPasswordPanel', hint: 'newPasswordHint', tagline: 'Choose a new password.' }
+  };
+
+  function showPanel(name) {
+    Object.keys(PANELS).forEach(function (key) {
+      var p = PANELS[key], el = $(p.id);
+      if (!el) return;
+      el.hidden = key !== name;
+      FLO.clearChecks(el);
+      $(p.hint).textContent = '';
+      $(p.hint).classList.remove('login-hint--ok');
+    });
+    $('loginTagline').textContent = PANELS[name].tagline;
+  }
+
+  function okHint(id, text) {
+    $(id).classList.add('login-hint--ok');
+    $(id).textContent = text;
+  }
+
+  /* ── Forgot password ────────────────────────────────── */
+  // The same answer whether or not the address has an account, so the
+  // form cannot be used to find out who is registered.
+  FLO.sendPasswordReset = async function (email) {
+    if (!FLO.sb) return { ok: false, message: 'The sign-in service could not be loaded. Check your connection and reload the page.' };
+    email = String(email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: 'Please enter a valid email address.' };
+    var res;
+    try {
+      res = await FLO.sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+    } catch (err) {
+      return { ok: false, message: 'Could not reach the server. Please try again.' };
+    }
+    if (res.error) {
+      var msg = String(res.error.message || '');
+      if (res.error.status === 429 || /rate limit|too many|security purposes/i.test(msg)) {
+        return { ok: false, message: 'Too many requests. Please wait a few minutes and try again.' };
+      }
+      return { ok: false, message: 'Could not send the email. Please try again later.' };
+    }
+    return { ok: true };
+  };
+
+  FLO.saveNewPassword = async function (password) {
+    if (!FLO.sb) return { ok: false, message: 'The sign-in service could not be loaded. Check your connection and reload the page.' };
+    var res;
+    try {
+      res = await FLO.sb.auth.updateUser({ password: password });
+    } catch (err) {
+      return { ok: false, message: 'Could not reach the server. Please try again.' };
+    }
+    if (res.error) {
+      var msg = String(res.error.message || '');
+      if (/session|jwt|token|not authenticated|missing/i.test(msg)) {
+        return { ok: false, expired: true, message: 'This reset link has expired or was already used. Please ask for a new one.' };
+      }
+      if (/different from the old|same password/i.test(msg)) {
+        return { ok: false, message: 'Please choose a password different from your old one.' };
+      }
+      if (/password/i.test(msg)) return { ok: false, message: msg };
+      return { ok: false, message: 'Could not save the new password. Please try again.' };
+    }
+    return { ok: true };
+  };
+
+  // Removes the reset details from the address bar.
+  function cleanAddress() {
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+  }
+
+  var inRecovery = false;
+
+  function openRecovery() {
+    if (inRecovery) return;
+    inRecovery = true;
+    // Someone already in a portal in this tab is not interrupted.
+    if (document.querySelector('.portal-active')) return;
+    showPanel('newPassword');
+    $('loginModal').classList.add('modal-open');
+    $('newPassword').focus();
+  }
+
+  // Closing the window without saving signs the reset link's session out,
+  // so it does not leave the person half signed in.
+  function leaveRecovery() {
+    if (!inRecovery) return;
+    inRecovery = false;
+    cleanAddress();
+    FLO.signOut();
+  }
+
+  function wireForgot(enter) {
+    $('showForgot').addEventListener('click', function () {
+      showPanel('forgot');
+      var typed = $('loginEmail').value.trim();
+      if (typed) $('forgotEmail').value = typed;
+      $('forgotEmail').focus();
+    });
+    $('forgotBack').addEventListener('click', function () { showPanel('login'); });
+    FLO.check($('forgotEmail'), FLO.checks.email);
+
+    $('forgotSubmit').addEventListener('click', async function () {
+      var btn = $('forgotSubmit'), hint = $('forgotHint');
+      hint.classList.remove('login-hint--ok');
+      hint.textContent = 'Sending…';
+      btn.disabled = true;
+      var res = await FLO.sendPasswordReset($('forgotEmail').value);
+      btn.disabled = false;
+      if (!res.ok) { hint.textContent = res.message; return; }
+      okHint('forgotHint', 'If there is an account for this address, a reset link is on its way. ' +
+        'Check your inbox (and the spam folder). The link works once and for a limited time.');
+    });
+
+    FLO.check($('newPassword'), function (v) {
+      return v.length < MIN_PASSWORD ? 'Please use at least ' + MIN_PASSWORD + ' characters.' : '';
+    });
+    FLO.check($('newPassword2'), function (v) {
+      return v !== $('newPassword').value ? 'The two passwords do not match.' : '';
+    });
+
+    $('newPasswordSubmit').addEventListener('click', async function () {
+      var btn = $('newPasswordSubmit'), hint = $('newPasswordHint');
+      var p1 = $('newPassword').value, p2 = $('newPassword2').value;
+      hint.classList.remove('login-hint--ok');
+      if (p1.length < MIN_PASSWORD) { hint.textContent = 'Please choose a password of at least ' + MIN_PASSWORD + ' characters.'; return; }
+      if (p1 !== p2) { hint.textContent = 'The two passwords do not match.'; return; }
+      hint.textContent = 'Saving…';
+      btn.disabled = true;
+      var res = await FLO.saveNewPassword(p1);
+      btn.disabled = false;
+      if (!res.ok) {
+        if (res.expired) {
+          inRecovery = false;
+          cleanAddress();
+          showPanel('forgot');
+          $('forgotHint').textContent = res.message;
+          return;
+        }
+        hint.textContent = res.message;
+        return;
+      }
+      $('newPassword').value = '';
+      $('newPassword2').value = '';
+      inRecovery = false;
+      cleanAddress();
+      await FLO.signOut();
+      showPanel('login');
+      okHint('loginHint', 'Your password has been changed. Please sign in with the new password.');
+    });
+
+    // Dark background clicked while choosing a new password.
+    $('loginModal').addEventListener('click', function (e) {
+      if (e.target === $('loginModal') && inRecovery) { leaveRecovery(); showPanel('login'); }
+    });
+    enter(['forgotEmail'], 'forgotSubmit');
+    enter(['newPassword', 'newPassword2'], 'newPasswordSubmit');
+
+    // Arriving from the email.
+    if (FLO.recoveryError) {
+      cleanAddress();
+      showPanel('forgot');
+      $('forgotHint').textContent = 'That reset link has expired or was already used. Please ask for a new one.';
+      $('loginModal').classList.add('modal-open');
+    } else if (FLO.recovering) {
+      openRecovery();
+    }
+    if (FLO.sb) {
+      FLO.sb.auth.onAuthStateChange(function (event) {
+        if (event === 'PASSWORD_RECOVERY') setTimeout(openRecovery, 0);
+      });
+    }
   }
 
   function wireLoginWindow() {
     if (!$('registerPanel')) return;
-    $('showRegister').addEventListener('click', function () { showRegister(true); });
-    $('showLogin').addEventListener('click', function () { showRegister(false); });
-    $('modalClose').addEventListener('click', function () { showRegister(false); });
+    $('showRegister').addEventListener('click', function () { showPanel('register'); });
+    $('showLogin').addEventListener('click', function () { showPanel('login'); });
+    $('modalClose').addEventListener('click', function () { leaveRecovery(); showPanel('login'); });
 
     function enter(ids, buttonId) {
       ids.forEach(function (id) {
@@ -416,6 +584,7 @@
     }
     enter(['loginEmail', 'loginPassword'], 'loginSubmit');
     enter(['regName', 'regPhone', 'regEmail', 'regPassword'], 'registerSubmit');
+    if ($('forgotPanel')) wireForgot(enter);
 
     // Messages under each field as soon as it is filled in.
     FLO.check($('regName'), FLO.checks.name);
