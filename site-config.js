@@ -14,20 +14,28 @@
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'https://aacquxvvxybjkwjsjqwc.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_yH9gEPwtqjp2H1-AK4CJPA_nkpVtNTV';
+  /* ── Live or test copy ──────────────────────────────────
+     The site decides by the address it is opened from. On one of the
+     LIVE_HOSTS it is the studio's real website: it uses the live database,
+     and the Demo label, sample requests, "preview example information" and
+     unfinished screens (waitlists, sub requests) are hidden.
+     Anywhere else (the test address, this computer) it is the test copy:
+     test database, demo parts shown.
+     When the studio's own domain is ready, add it (with and without www). */
+  var LIVE_HOSTS = [
+    'flo-studio.flostudiomv.workers.dev'   // Cloudflare (studio's account)
+  ];
+  var LIVE = LIVE_HOSTS.indexOf(String(window.location.hostname).toLowerCase()) > -1;
+
+  var DB = LIVE
+    ? { url: 'https://rpheawjooznwfrokgfce.supabase.co', key: 'sb_publishable_e-GF4IOVfE1ipy8smbfgiA_KpKWn1_Y' }   // live (studio's project)
+    : { url: 'https://aacquxvvxybjkwjsjqwc.supabase.co', key: 'sb_publishable_yH9gEPwtqjp2H1-AK4CJPA_nkpVtNTV' };  // test
+  var SUPABASE_URL = DB.url;
+  var SUPABASE_KEY = DB.key;
   var BUCKET = 'site-images';
   var ROLE_KEY = 'flo_last_portal';
 
   var FLO = (window.FLO = window.FLO || {});
-
-  /* ── Live or test copy ──────────────────────────────────
-     LIVE = true on the studio's real website: the Demo label, sample
-     requests, "preview example information" and unfinished screens
-     (waitlists, sub requests) are hidden.
-     LIVE = false on the test copy, which keeps them for trying things out.
-     With the Supabase address above, this is the only line that differs. */
-  var LIVE = false;
   FLO.LIVE = LIVE;
   if (LIVE) {
     document.documentElement.classList.add('flo-live');

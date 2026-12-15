@@ -1,0 +1,8 @@
+# Files that are part of the code but must not be published on the website.
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+*.md
+*.local.txt
+node_modules
