@@ -91,7 +91,9 @@
      until then for things that look wrong only half-way through typing
      (such as a date's year). */
   function showFieldError(el, msg) {
-    var box = el.nextElementSibling;
+    // A password box sits inside a wrapper with its Show button: put the message after both.
+    var at = el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('pw-wrap') ? el.parentNode : el;
+    var box = at.nextElementSibling;
     if (!box || !box.classList.contains('field-error')) box = null;
     if (!msg) {
       el.classList.remove('is-invalid');
@@ -103,7 +105,7 @@
       box = document.createElement('p');
       box.className = 'field-error';
       box.setAttribute('role', 'alert');
-      el.insertAdjacentElement('afterend', box);
+      at.insertAdjacentElement('afterend', box);
     }
     box.textContent = msg;
     el.classList.add('is-invalid');

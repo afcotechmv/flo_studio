@@ -1200,6 +1200,39 @@ html.resuming::before {
   border-color: var(--teal);
 }
 
+/* Password box with a Show / Hide button inside its right edge */
+.pw-wrap {
+  position: relative;
+  display: block;
+}
+
+.login-fields .pw-wrap input {
+  padding-right: 64px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  font-family: 'Georgia', serif;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  background: none;
+  border: none;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.pw-toggle:hover,
+.pw-toggle:focus-visible {
+  color: var(--tangerine);
+  outline: none;
+  text-decoration: underline;
+}
+
 .btn-login-submit {
   font-family: 'Georgia', serif;
   font-size: 13px;

@@ -411,7 +411,48 @@
     newPassword: { id: 'newPasswordPanel', hint: 'newPasswordHint', tagline: 'Choose a new password.' }
   };
 
+  // "Show" / "Hide" buttons on every password box in the sign-in window.
+  function wirePasswordToggles() {
+    var box = $('loginModal');
+    if (!box) return;
+    box.querySelectorAll('input[type="password"]').forEach(function (input) {
+      var wrap = document.createElement('span');
+      wrap.className = 'pw-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle';
+      btn.textContent = 'Show';
+      btn.setAttribute('aria-label', 'Show password');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () {
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        input.focus();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  // Hides any password that was left showing.
+  function hidePasswords() {
+    var box = $('loginModal');
+    if (!box) return;
+    box.querySelectorAll('.pw-wrap').forEach(function (w) {
+      var input = w.querySelector('input'), btn = w.querySelector('.pw-toggle');
+      input.type = 'password';
+      btn.textContent = 'Show';
+      btn.setAttribute('aria-label', 'Show password');
+      btn.setAttribute('aria-pressed', 'false');
+    });
+  }
+
   function showPanel(name) {
+    hidePasswords();
     Object.keys(PANELS).forEach(function (key) {
       var p = PANELS[key], el = $(p.id);
       if (!el) return;
@@ -585,6 +626,7 @@
 
   function wireLoginWindow() {
     if (!$('registerPanel')) return;
+    wirePasswordToggles();
     $('showRegister').addEventListener('click', function () { showPanel('register'); });
     $('showLogin').addEventListener('click', function () { showPanel('login'); });
     $('modalClose').addEventListener('click', function () { leaveRecovery(); showPanel('login'); });
