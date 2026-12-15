@@ -729,7 +729,9 @@
   /* ── Programs (FLO Kids) ────────────────────────────── */
   // Facts that live on the program row are never typed twice: name, price,
   // the styles of its classes, and its weekly sessions.
-  var LEGACY_PROGRAM = { 'kids-fly': 'kids-aerial-only', 'kids-fusion': 'kids-fusion' };
+  // The built-in FLO Kids cards, and the program ids they can stand for: the
+  // test copy's sample programs and the live programs as imported (Fly, FLO Fusion).
+  var LEGACY_PROGRAM = { 'kids-fly': ['kids-aerial-only', 'fly'], 'kids-fusion': ['kids-fusion', 'flo-fusion'] };
   var PERIOD = { month: 'month', term: 'term', year: 'year' };
 
   // The program a FLO Kids card is tied to, or null for a card written by hand.
@@ -737,9 +739,14 @@
   S.programLinkFor = function (card) {
     if (!S.progLive) return null;
     var list = D().programs;
-    if (card.programId) return byId(list, card.programId) || 'gone';
-    var hit = LEGACY_PROGRAM[card.id] ? byId(list, LEGACY_PROGRAM[card.id]) : null;
-    if (hit) return hit;
+    var legacy = (LEGACY_PROGRAM[card.id] || []).map(function (id) { return byId(list, id); }).filter(Boolean)[0];
+    if (card.programId) {
+      var own = byId(list, card.programId);
+      if (own) return own;
+      // A built-in card whose sample program is not in this copy: use its live one.
+      return legacy && LEGACY_PROGRAM[card.id].indexOf(card.programId) > -1 ? legacy : 'gone';
+    }
+    if (legacy) return legacy;
     var nm = String(card.name || '').trim().toLowerCase();
     if (!nm) return null;
     for (var i = 0; i < list.length; i++) {

@@ -306,6 +306,19 @@
     if (FLO.programs) FLO.programs.fillRoster();
   }
 
+  // The admin's own name from her account, in the top bar and the greeting.
+  async function showAdminName() {
+    var nav = $('adminNavName'), hi = $('adminGreeting');
+    try {
+      var u = (await FLO.sb.auth.getUser()).data.user;
+      if (!u) return;
+      var r = await FLO.sb.from('profiles').select('full_name').eq('id', u.id).maybeSingle();
+      var name = String((r.data && r.data.full_name) || (u.user_metadata && u.user_metadata.full_name) || '').trim();
+      if (nav) nav.textContent = name || u.email || '';
+      if (hi) hi.textContent = greeting() + (name ? ', ' + name.split(/\s+/)[0] : '') + '.';
+    } catch (e) { /* keep the plain greeting */ }
+  }
+
   FLO.afterLogin = function (role) {
     if (role === 'admin') {
       FLO.account = null;
@@ -315,6 +328,7 @@
       if (FLO.programs) FLO.programs.start('admin');
       if (FLO.payments) FLO.payments.start('admin');
       if (FLO.attendance) FLO.attendance.start('admin');
+      showAdminName();
       return;
     }
     var a = FLO.account;
